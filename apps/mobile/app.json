@@ -1,0 +1,8 @@
+{
+  "expo": {
+    "name": "SinVararse",
+    "slug": "sinvararse",
+    "scheme": "sinvararse",
+    "plugins": ["expo-router"]
+  }
+}
