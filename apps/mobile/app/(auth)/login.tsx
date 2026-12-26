@@ -6,7 +6,7 @@ import { ActionButton } from '../../src/components/ActionButton';
 import { supabase } from '../../src/lib/supabase';
 import { color } from '../../src/lib/theme';
 
-const logoSource = require('../../assets/icon.png');
+const logoSource = require('../../assets/login.jpg');
 
 type Feedback = { kind: 'error' | 'info'; message: string };
 

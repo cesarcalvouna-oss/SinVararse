@@ -5,6 +5,8 @@
   "main": "expo-router/entry",
   "scripts": {
     "start": "expo start",
+    "pilot": "expo start --go --no-dev --minify",
+    "test": "node --test tests/*.test.mjs",
     "android": "expo start --android",
     "typecheck": "tsc --noEmit"
   },

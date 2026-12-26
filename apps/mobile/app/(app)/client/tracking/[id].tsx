@@ -4,6 +4,7 @@ import { ActivityIndicator, Alert, AppState, Pressable, ScrollView, StyleSheet, 
 import { ActionButton } from '../../../../src/components/ActionButton';
 import { useSession } from '../../../../src/lib/auth';
 import { callPhone, openWhatsApp } from '../../../../src/lib/externalLinks';
+import { createRefreshQueue } from '../../../../src/lib/refreshQueue';
 import { supabase } from '../../../../src/lib/supabase';
 import { color } from '../../../../src/lib/theme';
 import { serviceLabels, statusLabels, type Profile, type RequestStatus, type Review, type ServiceRequest } from '../../../../src/lib/types';
@@ -46,40 +47,40 @@ function RequestTracking({ id, clientId }: { id: string; clientId: string }) {
     if (!supabase) return;
     const client = supabase;
     let active = true;
-    let latest = 0;
 
-    async function load() {
-      const version = ++latest;
+    const updates = createRefreshQueue(async () => {
       try {
         const { data, error: queryError } = await client
-          .from('service_requests').select('*').eq('id', id).eq('client_id', clientId).maybeSingle<ServiceRequest>();
-        if (!active || version !== latest) return;
+          .from('service_requests').select('*').eq('id', id).eq('client_id', clientId)
+          .abortSignal(AbortSignal.timeout(12000)).maybeSingle<ServiceRequest>();
+        if (!active) return;
         setError(Boolean(queryError));
         if (!queryError) setRequest(data);
       } catch {
-        if (active && version === latest) setError(true);
+        if (active) setError(true);
       }
-    }
+    });
 
     const channel = client.channel(`client-request:${id}:${revision}`)
       .on('postgres_changes', {
         event: 'UPDATE', schema: 'public', table: 'service_requests', filter: `id=eq.${id}`,
-      }, () => { void load(); })
+      }, () => { void updates.refresh(); })
       .subscribe((status) => {
         if (!active) return;
         if (status === 'SUBSCRIBED') {
           setOffline(false);
-          void load();
+          void updates.refresh();
         } else {
           setOffline(true);
         }
       });
     const appState = AppState.addEventListener('change', (state) => {
-      if (state === 'active') void load();
+      if (state === 'active') void updates.refresh();
     });
-    void load();
+    void updates.refresh();
     return () => {
       active = false;
+      updates.stop();
       appState.remove();
       void client.removeChannel(channel);
     };
