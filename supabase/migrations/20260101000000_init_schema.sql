@@ -1,12 +1,26 @@
 begin;
 
-create type public.user_role as enum ('client', 'provider', 'admin');
-create type public.verification_status as enum ('pending', 'approved', 'rejected');
-create type public.vehicle_type as enum ('bicicleta', 'moto', 'carro', 'camioneta', 'camion');
-create type public.service_type as enum ('grua', 'traslado', 'mecanico');
-create type public.request_status as enum ('open', 'accepted', 'on_the_way', 'arrived', 'completed', 'cancelled');
+do $$
+begin
+  if to_regtype('public.user_role') is null then
+    create type public.user_role as enum ('client', 'provider', 'admin');
+  end if;
+  if to_regtype('public.verification_status') is null then
+    create type public.verification_status as enum ('pending', 'approved', 'rejected');
+  end if;
+  if to_regtype('public.vehicle_type') is null then
+    create type public.vehicle_type as enum ('bicicleta', 'moto', 'carro', 'camioneta', 'camion');
+  end if;
+  if to_regtype('public.service_type') is null then
+    create type public.service_type as enum ('grua', 'traslado', 'mecanico');
+  end if;
+  if to_regtype('public.request_status') is null then
+    create type public.request_status as enum ('open', 'accepted', 'on_the_way', 'arrived', 'completed', 'cancelled');
+  end if;
+end;
+$$;
 
-create table public.profiles (
+create table if not exists public.profiles (
   id uuid primary key references auth.users (id) on delete cascade,
   full_name text,
   phone_whatsapp text check (phone_whatsapp ~ '^\+[1-9][0-9]{1,14}$'),
@@ -14,7 +28,7 @@ create table public.profiles (
   created_at timestamptz not null default now()
 );
 
-create table public.provider_profiles (
+create table if not exists public.provider_profiles (
   id uuid primary key references public.profiles (id) on delete cascade,
   services text[] not null default '{}',
   vehicle_types text[] not null default '{}',
@@ -27,7 +41,7 @@ create table public.provider_profiles (
   location_updated_at timestamptz
 );
 
-create table public.service_requests (
+create table if not exists public.service_requests (
   id uuid primary key default gen_random_uuid(),
   client_id uuid not null references public.profiles (id),
   provider_id uuid references public.profiles (id),
@@ -50,7 +64,7 @@ create table public.service_requests (
   check (client_id <> provider_id)
 );
 
-create table public.request_events (
+create table if not exists public.request_events (
   id uuid primary key default gen_random_uuid(),
   request_id uuid not null references public.service_requests (id) on delete cascade,
   actor_id uuid not null references public.profiles (id),
@@ -59,7 +73,7 @@ create table public.request_events (
   created_at timestamptz not null default now()
 );
 
-create table public.reviews (
+create table if not exists public.reviews (
   id uuid primary key default gen_random_uuid(),
   request_id uuid not null unique references public.service_requests (id) on delete cascade,
   client_id uuid not null references public.profiles (id),
@@ -69,18 +83,18 @@ create table public.reviews (
   created_at timestamptz not null default now()
 );
 
-create index provider_profiles_verification_status_idx on public.provider_profiles (verification_status);
-create index provider_profiles_approved_online_idx on public.provider_profiles (city, id)
+create index if not exists provider_profiles_verification_status_idx on public.provider_profiles (verification_status);
+create index if not exists provider_profiles_approved_online_idx on public.provider_profiles (city, id)
   where verification_status = 'approved' and is_online;
-create index service_requests_client_idx on public.service_requests (client_id);
-create index service_requests_provider_idx on public.service_requests (provider_id);
-create index service_requests_status_compatibility_idx on public.service_requests (status, service_type, vehicle_type);
-create index request_events_request_created_idx on public.request_events (request_id, created_at);
-create index request_events_actor_idx on public.request_events (actor_id);
-create index reviews_client_idx on public.reviews (client_id);
-create index reviews_provider_idx on public.reviews (provider_id);
+create index if not exists service_requests_client_idx on public.service_requests (client_id);
+create index if not exists service_requests_provider_idx on public.service_requests (provider_id);
+create index if not exists service_requests_status_compatibility_idx on public.service_requests (status, service_type, vehicle_type);
+create index if not exists request_events_request_created_idx on public.request_events (request_id, created_at);
+create index if not exists request_events_actor_idx on public.request_events (actor_id);
+create index if not exists reviews_client_idx on public.reviews (client_id);
+create index if not exists reviews_provider_idx on public.reviews (provider_id);
 
-create function public.handle_new_user()
+create or replace function public.handle_new_user()
 returns trigger
 language plpgsql
 security definer
@@ -109,7 +123,7 @@ begin
 end;
 $$;
 
-create trigger on_auth_user_created
+create or replace trigger on_auth_user_created
 after insert on auth.users
 for each row execute function public.handle_new_user();
 
@@ -120,14 +134,15 @@ select
   nullif(btrim(raw_user_meta_data ->> 'phone_whatsapp'), ''),
   case when raw_user_meta_data ->> 'role' = 'provider'
     then 'provider'::public.user_role else 'client'::public.user_role end
-from auth.users
+from auth.users u
+where not exists (select 1 from public.profiles p where p.id = u.id)
 on conflict (id) do nothing;
 
 insert into public.provider_profiles (id)
 select id from public.profiles where role = 'provider'
 on conflict (id) do nothing;
 
-create function public.is_admin()
+create or replace function public.is_admin()
 returns boolean
 language sql
 stable
@@ -139,7 +154,7 @@ as $$
   );
 $$;
 
-create function public.guard_provider_profile_update()
+create or replace function public.guard_provider_profile_update()
 returns trigger
 language plpgsql
 set search_path = ''
@@ -160,11 +175,11 @@ begin
 end;
 $$;
 
-create trigger guard_provider_profile_update
+create or replace trigger guard_provider_profile_update
 before update on public.provider_profiles
 for each row execute function public.guard_provider_profile_update();
 
-create function public.update_service_request()
+create or replace function public.update_service_request()
 returns trigger
 language plpgsql
 set search_path = ''
@@ -188,7 +203,7 @@ begin
 end;
 $$;
 
-create trigger set_service_request_updated_at
+create or replace trigger set_service_request_updated_at
 before update on public.service_requests
 for each row execute function public.update_service_request();
 
@@ -214,17 +229,22 @@ grant select, insert (client_id, vehicle_type, service_type, description, photo_
   pickup_lat, pickup_lng, pickup_reference),
   update (provider_id, status, estimated_price_usd) on public.service_requests to authenticated;
 grant select on public.request_events to authenticated;
-grant insert (request_id, client_id, provider_id, rating, comment) on public.reviews to authenticated;
+-- Mantener el permiso de lectura del comprobante si ya se aplicó el flujo cliente.
+grant select (request_id), insert (request_id, client_id, provider_id, rating, comment)
+  on public.reviews to authenticated;
 
+drop policy if exists profiles_read_self_or_admin on public.profiles;
 create policy profiles_read_self_or_admin on public.profiles
 for select to authenticated
 using (id = (select auth.uid()) or (select public.is_admin()));
 
+drop policy if exists profiles_update_self on public.profiles;
 create policy profiles_update_self on public.profiles
 for update to authenticated
 using (id = (select auth.uid()))
 with check (id = (select auth.uid()));
 
+drop policy if exists provider_profiles_read on public.provider_profiles;
 create policy provider_profiles_read on public.provider_profiles
 for select to authenticated
 using (
@@ -239,11 +259,13 @@ using (
   )
 );
 
+drop policy if exists provider_profiles_update_self_or_admin on public.provider_profiles;
 create policy provider_profiles_update_self_or_admin on public.provider_profiles
 for update to authenticated
 using (id = (select auth.uid()) or (select public.is_admin()))
 with check (id = (select auth.uid()) or (select public.is_admin()));
 
+drop policy if exists service_requests_read on public.service_requests;
 create policy service_requests_read on public.service_requests
 for select to authenticated
 using (
@@ -262,6 +284,7 @@ using (
   )
 );
 
+drop policy if exists service_requests_create_own on public.service_requests;
 create policy service_requests_create_own on public.service_requests
 for insert to authenticated
 with check (
@@ -273,6 +296,7 @@ with check (
   )
 );
 
+drop policy if exists service_requests_update_as_provider on public.service_requests;
 create policy service_requests_update_as_provider on public.service_requests
 for update to authenticated
 using (
@@ -292,6 +316,7 @@ using (
 )
 with check (provider_id = (select auth.uid()));
 
+drop policy if exists request_events_read_participant_or_admin on public.request_events;
 create policy request_events_read_participant_or_admin on public.request_events
 for select to authenticated
 using (
@@ -303,6 +328,7 @@ using (
   )
 );
 
+drop policy if exists reviews_create_for_completed_request on public.reviews;
 create policy reviews_create_for_completed_request on public.reviews
 for insert to authenticated
 with check (

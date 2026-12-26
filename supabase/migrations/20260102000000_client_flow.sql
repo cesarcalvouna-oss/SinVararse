@@ -1,6 +1,6 @@
 begin;
 
-create function public.request_provider_contact(request_uuid uuid)
+create or replace function public.request_provider_contact(request_uuid uuid)
 returns table (full_name text, phone_whatsapp text)
 language sql
 stable
@@ -19,6 +19,7 @@ grant execute on function public.request_provider_contact(uuid) to authenticated
 
 grant select (request_id) on public.reviews to authenticated;
 
+drop policy if exists reviews_read_own_receipt on public.reviews;
 create policy reviews_read_own_receipt on public.reviews
 for select to authenticated
 using (client_id = (select auth.uid()));
@@ -44,6 +45,7 @@ on conflict (id) do update set
   file_size_limit = excluded.file_size_limit,
   allowed_mime_types = excluded.allowed_mime_types;
 
+drop policy if exists request_photos_upload_own on storage.objects;
 create policy request_photos_upload_own on storage.objects
 for insert to authenticated
 with check (

@@ -2,6 +2,14 @@
 
 ## Preparar Supabase
 
+Las migraciones se ejecutan al configurar el proyecto, **no cada vez que inicias la app**.
+Si ya las ejecutaste o viste `already exists` (42710 o 42723), abre una consulta nueva y ejecuta
+[`supabase/verificar.sql`](supabase/verificar.sql). Solo comprueba la configuración, sin modificar datos.
+Si las seis filas dicen **OK**, pasa al paso 4. Si aparece **REVISAR**, usa las versiones actuales
+del paso 1 en orden y vuelve a comprobar. Puedes repetirlas sobre la instalación de SinVararse:
+conservan las filas y vuelven a aplicar las funciones, permisos y políticas de la app.
+Si personalizaste esos permisos o políticas, compara los cambios antes de ejecutar.
+
 1. Abre tu proyecto de desarrollo en Supabase. En **SQL Editor → New query**, ejecuta en orden [la migración inicial](supabase/migrations/20260101000000_init_schema.sql), [la del flujo cliente](supabase/migrations/20260102000000_client_flow.sql) y [la del flujo proveedor](supabase/migrations/20260103000000_provider_flow.sql). Ejecuta cada archivo en una consulta separada y omite las migraciones ya aplicadas.
 2. Si quieres datos de ejemplo, abre otra consulta, pega [`supabase/seed.sql`](supabase/seed.sql) y pulsa **Run**. Puedes ejecutarla de nuevo sin duplicar los datos. No uses este paso en producción.
 3. En **Table Editor → public** verás las cinco tablas. Los datos de prueba no incluyen cuentas con contraseña: regístrate desde la app para probar el acceso.
