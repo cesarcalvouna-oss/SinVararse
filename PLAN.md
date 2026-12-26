@@ -101,7 +101,7 @@ auxilio-vial-tachira/
 
 ## 5. Las 6 Pantallas del MVP (App Android)
 
-1. **Login / Registro:** correo + contraseña, nombre, teléfono WhatsApp y elección de rol (`Cliente` o `Proveedor`).
+1. **Login / Registro:** correo + contraseña, nombre y teléfono WhatsApp. Registro abierto para clientes. Afiliación como proveedor solo con invitación de un uso vinculada a la cuenta confirmada, después de entrevista y prueba presencial.
 2. **Inicio Cliente (Mapa):** detecta ubicación GPS (con opción de mover el pin manualmente si hay mala señal) y botón principal **"Pedir Auxilio"**.
 3. **Formulario de Solicitud:** selecciona tipo de vehículo, tipo de servicio, referencia de dirección, descripción corta y foto opcional.
 4. **Seguimiento Cliente:** muestra estado en tiempo real (*Buscando → Aceptado → En camino → En sitio → Completado*), datos del proveedor, botón directo a **WhatsApp / Llamar** y pantalla de calificación al cerrar.
@@ -109,7 +109,8 @@ auxilio-vial-tachira/
 6. **Servicio Activo Proveedor:** datos del cliente, botón **"Abrir en Google Maps / Waze"**, botón **WhatsApp** y botones para avanzar estado (*En camino → En sitio → Completado*).
 
 **Panel Admin Web (Next.js — 1 pantalla principal):**
-- Lista de proveedores con estado `pending` para revisar sus datos y aprobar/rechazar con un clic, más vista básica de solicitudes activas.
+- Acceso exclusivo para la cuenta designada por identificador y correo confirmado. El permiso de afiliación es independiente del rol móvil.
+- Buscar al aspirante por correo confirmado, validar la entrevista y la prueba presencial, autorizar servicios y vehículos, generar y anular invitaciones. La vista de solicitudes activas queda para una fase posterior.
 
 ---
 
@@ -142,7 +143,7 @@ auxilio-vial-tachira/
 
 ### Semana 3 — Panel Admin + Auditoría de Seguridad
 - **Cuenta 1 (rama `feature/admin-panel`):**
-  > Crea el panel admin mínimo en `apps/admin` (Next.js + TypeScript) con login exclusivo para usuarios con `role = 'admin'` que permita aprobar o rechazar proveedores en estado `pending` y ver las solicitudes activas.
+  > Crea el panel de afiliación en `apps/admin` (Next.js + TypeScript) con login exclusivo para la cuenta designada, para emitir y anular invitaciones después de la entrevista y la prueba presencial.
 - **Cuenta 2 (Auditoría):**
   > Actúa como auditor de seguridad y revisor senior. Revisa todo el repositorio (app móvil, panel admin y políticas RLS de Supabase), lista cualquier vulnerabilidad crítica, fuga de claves o fallo de permisos, y abre un PR corrigiendo los problemas encontrados.
 

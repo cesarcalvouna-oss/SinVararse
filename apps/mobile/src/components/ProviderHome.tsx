@@ -3,10 +3,13 @@ import * as Location from 'expo-location';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useRef, useState, type ReactNode } from 'react';
 import { ActivityIndicator, RefreshControl, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
+import { createRefreshQueue } from '../lib/refreshQueue';
 import { supabase } from '../lib/supabase';
 import { color } from '../lib/theme';
 import { serviceLabels, statusLabels, vehicleLabels, type ServiceRequest } from '../lib/types';
 import { ActionButton } from './ActionButton';
+import { LastClientService } from './LastClientService';
+import { ProviderInvitation } from './ProviderInvitation';
 
 type ProviderProfile = {
   verification_status: 'pending' | 'approved' | 'rejected';
@@ -57,7 +60,7 @@ export function ProviderHome({ userId, signOutControls }: { userId: string; sign
     try {
       const { data, error } = await client.from('provider_profiles')
         .select('verification_status, is_online, services, vehicle_types, city, current_lat, current_lng')
-        .eq('id', userId).maybeSingle<ProviderProfile>();
+        .eq('id', userId).abortSignal(AbortSignal.timeout(12000)).maybeSingle<ProviderProfile>();
       if (version !== loadVersion.current) return;
       if (error) throw error;
       setProfile(data);
@@ -74,12 +77,14 @@ export function ProviderHome({ userId, signOutControls }: { userId: string; sign
       const [myServices, openServices] = await Promise.all([
         client.from('service_requests').select(requestFields)
           .eq('provider_id', userId).in('status', activeStatuses).order('updated_at', { ascending: false })
+          .abortSignal(AbortSignal.timeout(12000))
           .overrideTypes<RequestCard[], { merge: false }>(),
         data.is_online && data.services.length && data.vehicle_types.length
           ? client.from('service_requests').select(requestFields)
             .eq('status', 'open').is('provider_id', null)
             .in('service_type', data.services).in('vehicle_type', data.vehicle_types)
-            .order('created_at', { ascending: false }).overrideTypes<RequestCard[], { merge: false }>()
+            .order('created_at', { ascending: false }).abortSignal(AbortSignal.timeout(12000))
+            .overrideTypes<RequestCard[], { merge: false }>()
           : Promise.resolve({ data: [] as RequestCard[], error: null }),
       ]);
       if (version !== loadVersion.current) return;
@@ -87,7 +92,8 @@ export function ProviderHome({ userId, signOutControls }: { userId: string; sign
       if (!openServices.error) {
         const { current_lat: lat, current_lng: lng } = data;
         setOpen(lat === null || lng === null ? openServices.data
-          : [...openServices.data].sort((a, b) => distanceOrder(a, lat, lng) - distanceOrder(b, lat, lng)));
+          : openServices.data.map(request => ({ request, distance: distanceOrder(request, lat, lng) }))
+            .sort((a, b) => a.distance - b.distance).map(item => item.request));
       }
       setLoadError(myServices.error || openServices.error ? 'No pudimos cargar todas las solicitudes.' : null);
     } catch {
@@ -105,6 +111,7 @@ export function ProviderHome({ userId, signOutControls }: { userId: string; sign
     const client = supabase;
     let active = true;
     let channel: RealtimeChannel | undefined;
+    const updates = createRefreshQueue(load);
     setRealtimeOffline(false);
 
     async function subscribe() {
@@ -112,16 +119,17 @@ export function ProviderHome({ userId, signOutControls }: { userId: string; sign
       await client.realtime.setAuth();
       if (!active) return;
       channel = client.channel(broadcastTopic, { config: { private: true } })
-        .on('broadcast', { event: 'open-requests-changed' }, () => { if (active) void load(); })
+        .on('broadcast', { event: 'open-requests-changed' }, () => { void updates.refresh(); })
         .subscribe((status) => {
           if (!active) return;
           setRealtimeOffline(status !== 'SUBSCRIBED');
-          if (status === 'SUBSCRIBED') void load();
+          if (status === 'SUBSCRIBED') void updates.refresh();
         });
     }
     void subscribe().catch(() => { if (active) setRealtimeOffline(true); });
     return () => {
       active = false;
+      updates.stop();
       if (channel) lastUnsubscribe.current = client.removeChannel(channel).catch(() => undefined);
     };
   }, [load, online]));
@@ -147,7 +155,8 @@ export function ProviderHome({ userId, signOutControls }: { userId: string; sign
         current_lat: location.coords.latitude,
         current_lng: location.coords.longitude,
         location_updated_at: new Date(location.timestamp).toISOString(),
-      }).eq('id', userId).eq('is_online', true).eq('verification_status', 'approved');
+      }).eq('id', userId).eq('is_online', true).eq('verification_status', 'approved')
+        .abortSignal(AbortSignal.timeout(12000));
       if (!error && version === availabilityVersion.current) await load();
     } catch {
       // La ubicación es opcional: el proveedor puede seguir en línea.
@@ -162,7 +171,8 @@ export function ProviderHome({ userId, signOutControls }: { userId: string; sign
     setActionError(null);
     try {
       const { data, error } = await supabase.from('provider_profiles').update({ is_online: isOnline })
-        .eq('id', userId).eq('verification_status', 'approved').select('is_online').maybeSingle();
+        .eq('id', userId).eq('verification_status', 'approved').select('is_online')
+        .abortSignal(AbortSignal.timeout(12000)).maybeSingle();
       if (error || !data) throw error ?? new Error('Perfil no disponible');
       if (!isOnline) setOpen([]);
       await load();
@@ -188,7 +198,8 @@ export function ProviderHome({ userId, signOutControls }: { userId: string; sign
     try {
       const { data, error } = await supabase.from('service_requests')
         .update({ provider_id: userId, status: 'accepted' })
-        .eq('id', id).eq('status', 'open').is('provider_id', null).select('id').maybeSingle<Pick<ServiceRequest, 'id'>>();
+        .eq('id', id).eq('status', 'open').is('provider_id', null).select('id')
+        .abortSignal(AbortSignal.timeout(12000)).maybeSingle<Pick<ServiceRequest, 'id'>>();
       if (error) throw error;
       if (data) {
         openActive(data.id);
@@ -224,7 +235,8 @@ export function ProviderHome({ userId, signOutControls }: { userId: string; sign
       {profile?.verification_status === 'pending' && (
         <View style={styles.card}>
           <Text style={styles.highlight}>Tu cuenta está en revisión</Text>
-          <Text style={styles.text}>Cuando la aprueben, podrás ponerte en línea y ver las solicitudes abiertas.</Text>
+          <Text style={styles.text}>Después de la entrevista y la prueba presencial, activa tu perfil con tu invitación.</Text>
+          <ProviderInvitation onActivated={() => void load()} />
         </View>
       )}
       {profile?.verification_status === 'rejected' && (
@@ -280,6 +292,7 @@ export function ProviderHome({ userId, signOutControls }: { userId: string; sign
           ))}
         </>
       )}
+      <LastClientService userId={userId} />
       {signOutControls}
     </ScrollView>
   );

@@ -15,7 +15,23 @@ values
     '{"full_name":"Taller Avenida Carabobo","role":"provider"}', now(), now())
 on conflict (id) do nothing;
 
--- La creación de usuarios ya genera los perfiles mediante el trigger.
+-- Solo las cuentas ficticias del seed reciben este rol sin una invitación.
+update public.profiles p set role = 'provider'
+from auth.users u
+where p.id = u.id and (u.id, u.email) in (
+  ('00000000-0000-4000-8000-000000000201'::uuid, 'proveedor1@sinvararse.invalid'),
+  ('00000000-0000-4000-8000-000000000202'::uuid, 'proveedor2@sinvararse.invalid'),
+  ('00000000-0000-4000-8000-000000000203'::uuid, 'proveedor3@sinvararse.invalid')
+);
+
+insert into public.provider_profiles (id)
+select id from public.profiles where role = 'provider' and id in (
+  '00000000-0000-4000-8000-000000000201',
+  '00000000-0000-4000-8000-000000000202',
+  '00000000-0000-4000-8000-000000000203'
+)
+on conflict (id) do nothing;
+
 update public.provider_profiles as p
 set services = datos.services, vehicle_types = datos.vehicle_types,
   verification_status = datos.verification_status::public.verification_status,

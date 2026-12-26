@@ -8,63 +8,76 @@ import { supabase } from '../lib/supabase';
 import { color } from '../lib/theme';
 import { serviceLabels, statusLabels, type ServiceRequest } from '../lib/types';
 import { ActionButton } from './ActionButton';
+import { LastClientService } from './LastClientService';
 
 const sanCristobal = { latitude: 7.7669, longitude: -72.2250 };
 const mapZoom = { latitudeDelta: 0.018, longitudeDelta: 0.018 };
+const initialRegion = { ...sanCristobal, ...mapZoom };
 const activeStatuses = ['open', 'accepted', 'on_the_way', 'arrived'];
 type RequestSummary = Pick<ServiceRequest, 'id' | 'status' | 'service_type'>;
 
-export function ClientHome({ userId, signOutControls }: { userId: string; signOutControls: ReactNode }) {
+export function ClientHome({ userId, accountControls }: { userId: string; accountControls: ReactNode }) {
   const router = useRouter();
-  const [pin, setPin] = useState<Coordinates>(sanCristobal);
-  const [gpsCenter, setGpsCenter] = useState<Coordinates | null>(null);
+  const [pin, setPin] = useState<Coordinates | null>(null);
+  const [gpsAttempt, setGpsAttempt] = useState(0);
+  const [gpsFailed, setGpsFailed] = useState(false);
   const [mapReady, setMapReady] = useState(false);
-  const [locationMessage, setLocationMessage] = useState('Buscando tu ubicación… Puedes mover el pin.');
+  const [locationMessage, setLocationMessage] = useState('Buscando tu ubicación… También puedes tocar el mapa.');
   const [requests, setRequests] = useState<RequestSummary[]>([]);
-  const [completed, setCompleted] = useState<RequestSummary | null>(null);
   const [requestsError, setRequestsError] = useState(false);
   const map = useRef<MapView>(null);
   const movedPin = useRef(false);
 
   function movePin(coordinates: Coordinates) {
     movedPin.current = true;
+    setGpsFailed(false);
     setPin(coordinates);
     setLocationMessage('Punto seleccionado. Puedes volver a mover el pin.');
   }
 
   useEffect(() => {
     let active = true;
+    let timeout: ReturnType<typeof setTimeout> | undefined;
+
+    function fail(message: string) {
+      if (!active || movedPin.current) return;
+      active = false;
+      setGpsFailed(true);
+      setLocationMessage(message);
+    }
 
     async function locate() {
       try {
         const permission = await Location.requestForegroundPermissionsAsync();
         if (!active || movedPin.current) return;
         if (!permission.granted) {
-          setLocationMessage('Sin permiso de ubicación. Mueve el pin para indicar dónde estás.');
+          fail('Sin permiso de ubicación. Toca el mapa para indicar dónde estás.');
           return;
         }
-        const { coords } = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
+        timeout = setTimeout(() => fail('El GPS está tardando. Toca el mapa para indicar dónde estás.'), 12000);
+        const recent = await Location.getLastKnownPositionAsync({ maxAge: 10000, requiredAccuracy: 40 })
+          .catch(() => null);
         if (!active || movedPin.current) return;
-        const coordinates = { latitude: coords.latitude, longitude: coords.longitude };
-        setPin(coordinates);
-        setGpsCenter(coordinates);
+        const { coords } = recent ?? await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
+        if (!active || movedPin.current) return;
+        setPin({ latitude: coords.latitude, longitude: coords.longitude });
         setLocationMessage('Ubicación detectada. Ajusta el pin si hace falta.');
       } catch {
-        if (active && !movedPin.current) {
-          setLocationMessage('No pudimos detectar tu ubicación. Mueve el pin para indicar dónde estás.');
-        }
+        fail('No pudimos detectar tu ubicación. Toca el mapa para indicar dónde estás.');
+      } finally {
+        clearTimeout(timeout);
       }
     }
 
     void locate();
-    return () => { active = false; };
-  }, []);
+    return () => { active = false; clearTimeout(timeout); };
+  }, [gpsAttempt]);
 
   useEffect(() => {
-    if (mapReady && gpsCenter && !movedPin.current) {
-      map.current?.animateToRegion({ ...gpsCenter, ...mapZoom });
+    if (mapReady && pin && !movedPin.current) {
+      map.current?.animateToRegion({ ...pin, ...mapZoom });
     }
-  }, [gpsCenter, mapReady]);
+  }, [pin, mapReady]);
 
   useFocusEffect(useCallback(() => {
     if (!supabase) return;
@@ -74,18 +87,13 @@ export function ClientHome({ userId, signOutControls }: { userId: string; signOu
     async function loadRequests() {
       setRequestsError(false);
       try {
-        const [ongoing, lastCompleted] = await Promise.all([
-          client.from('service_requests').select('id, status, service_type')
-            .eq('client_id', userId).in('status', activeStatuses).order('created_at', { ascending: false })
-            .overrideTypes<RequestSummary[], { merge: false }>(),
-          client.from('service_requests').select('id, status, service_type')
-            .eq('client_id', userId).eq('status', 'completed').order('updated_at', { ascending: false })
-            .limit(1).maybeSingle<RequestSummary>(),
-        ]);
+        const ongoing = await client.from('service_requests').select('id, status, service_type')
+          .eq('client_id', userId).in('status', activeStatuses).order('created_at', { ascending: false })
+          .abortSignal(AbortSignal.timeout(12000))
+          .overrideTypes<RequestSummary[], { merge: false }>();
         if (!active) return;
         if (!ongoing.error) setRequests(ongoing.data);
-        if (!lastCompleted.error) setCompleted(lastCompleted.data);
-        setRequestsError(Boolean(ongoing.error || lastCompleted.error));
+        setRequestsError(Boolean(ongoing.error));
       } catch {
         if (active) setRequestsError(true);
       }
@@ -99,7 +107,7 @@ export function ClientHome({ userId, signOutControls }: { userId: string; signOu
     router.push({ pathname: '/(app)/client/tracking/[id]', params: { id } });
   }
 
-  function showMapOptions() {
+  function showMapOptions(pin: Coordinates) {
     Alert.alert('Compartir ubicación', 'Se usará el punto marcado en el mapa.', [
       { text: 'Cancelar', style: 'cancel' },
       { text: 'Google Maps', onPress: () => { void openGoogleMaps(pin).catch(showLinkError); } },
@@ -117,24 +125,34 @@ export function ClientHome({ userId, signOutControls }: { userId: string; signOu
           ref={map}
           style={styles.map}
           userInterfaceStyle="dark"
-          initialRegion={{ ...sanCristobal, ...mapZoom }}
+          initialRegion={initialRegion}
           onMapReady={() => setMapReady(true)}
           onPress={(event) => movePin(event.nativeEvent.coordinate)}
         >
-          <Marker
-            coordinate={pin}
-            title="Punto de auxilio"
-            pinColor={color.gold}
-            draggable
-            onDragEnd={(event) => movePin(event.nativeEvent.coordinate)}
-          />
+          {pin && (
+            <Marker
+              coordinate={pin}
+              title="Punto de auxilio"
+              pinColor={color.gold}
+              draggable
+              onDragEnd={(event) => movePin(event.nativeEvent.coordinate)}
+            />
+          )}
         </MapView>
       </View>
-      <ActionButton title="Abrir o compartir ubicación" onPress={showMapOptions} />
+      {gpsFailed && (
+        <ActionButton title="Reintentar ubicación" onPress={() => {
+          setGpsFailed(false);
+          setLocationMessage('Buscando tu ubicación… También puedes tocar el mapa.');
+          setGpsAttempt(n => n + 1);
+        }} />
+      )}
+      <ActionButton title="Abrir o compartir ubicación" disabled={!pin} onPress={() => pin && showMapOptions(pin)} />
       <ActionButton
         variant="primary"
         title="Pedir Auxilio"
-        onPress={() => router.push({
+        disabled={!pin}
+        onPress={() => pin && router.push({
           pathname: '/(app)/client/request',
           params: { lat: String(pin.latitude), lng: String(pin.longitude) },
         })}
@@ -148,8 +166,8 @@ export function ClientHome({ userId, signOutControls }: { userId: string; signOu
           <ActionButton title="Ver solicitud activa" onPress={() => openTracking(request.id)} />
         </View>
       ))}
-      {completed && <ActionButton title="Ver último servicio completado" onPress={() => openTracking(completed.id)} />}
-      {signOutControls}
+      <LastClientService userId={userId} />
+      {accountControls}
     </ScrollView>
   );
 }

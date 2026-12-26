@@ -6,9 +6,8 @@ import { ActionButton } from '../../src/components/ActionButton';
 import { supabase } from '../../src/lib/supabase';
 import { color } from '../../src/lib/theme';
 
-const logoSource = require('../../assets/icon.png');
+const logoSource = require('../../assets/login.jpg');
 
-type Role = 'client' | 'provider';
 type Feedback = { kind: 'error' | 'info'; message: string };
 
 function authErrorMessage(error: AuthError) {
@@ -36,7 +35,7 @@ export default function LoginScreen() {
   const [isRegistration, setIsRegistration] = useState(false);
   const [fullName, setFullName] = useState('');
   const [phone, setPhone] = useState('');
-  const [role, setRole] = useState<Role>('client');
+  const [showProviderInfo, setShowProviderInfo] = useState(false);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [feedback, setFeedback] = useState<Feedback | null>(null);
@@ -68,7 +67,7 @@ export default function LoginScreen() {
         const { data, error } = await supabase.auth.signUp({
           email: normalizedEmail,
           password,
-          options: { data: { full_name: normalizedName, phone_whatsapp: normalizedPhone, role } },
+          options: { data: { full_name: normalizedName, phone_whatsapp: normalizedPhone } },
         });
         if (error) {
           setFeedback({ kind: 'error', message: authErrorMessage(error) });
@@ -136,6 +135,21 @@ export default function LoginScreen() {
 
             {isRegistration && (
               <>
+                <Text style={styles.label}>Registro de clientes · Sin invitación</Text>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityState={{ expanded: showProviderInfo }}
+                  onPress={() => setShowProviderInfo(!showProviderInfo)}
+                  style={styles.providerLink}
+                >
+                  <Text style={styles.providerText}>Afiliarme como proveedor {showProviderInfo ? '−' : '+'}</Text>
+                </Pressable>
+                {showProviderInfo && (
+                  <Text style={styles.instructions}>
+                    Crea tu cuenta y confirma tu correo. Después de aprobar la entrevista y la prueba presencial,
+                    recibirás un código personal de SinVararse. Ingresa con esa cuenta y ve a Inicio → Afiliarme como proveedor.
+                  </Text>
+                )}
                 <Text style={styles.label}>Nombre completo</Text>
                 <TextInput
                   accessibilityLabel="Nombre completo"
@@ -163,23 +177,6 @@ export default function LoginScreen() {
                   style={styles.input}
                   value={phone}
                 />
-                <Text style={styles.label}>Quiero registrarme como</Text>
-                <View style={styles.roles} accessibilityRole="radiogroup">
-                  {(['client', 'provider'] as const).map((option) => (
-                    <Pressable
-                      key={option}
-                      accessibilityRole="radio"
-                      accessibilityState={{ checked: role === option, disabled: submitting }}
-                      disabled={submitting}
-                      onPress={() => setRole(option)}
-                      style={[styles.role, role === option && styles.activeRole]}
-                    >
-                      <Text style={[styles.roleText, role === option && styles.activeRoleText]}>
-                        {option === 'client' ? 'Cliente' : 'Proveedor'}
-                      </Text>
-                    </Pressable>
-                  ))}
-                </View>
               </>
             )}
 
@@ -279,19 +276,9 @@ const styles = StyleSheet.create({
     fontSize: 16,
     color: color.text,
   },
-  roles: { flexDirection: 'row', gap: 10 },
-  role: {
-    flex: 1,
-    alignItems: 'center',
-    borderWidth: 1,
-    borderColor: color.border,
-    backgroundColor: color.field,
-    borderRadius: 12,
-    paddingVertical: 12,
-  },
-  activeRole: { backgroundColor: color.gold, borderColor: color.gold },
-  roleText: { fontSize: 15, fontWeight: '600', color: color.secondary },
-  activeRoleText: { color: color.ink, fontWeight: '700' },
+  providerLink: { padding: 12, borderRadius: 12, backgroundColor: color.elevated },
+  providerText: { fontSize: 15, fontWeight: '600', color: color.goldSoft, textAlign: 'center' },
+  instructions: { color: color.secondary, lineHeight: 21 },
   feedback: {
     color: color.goldSoft,
     backgroundColor: color.elevated,
