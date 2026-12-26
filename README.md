@@ -2,7 +2,7 @@
 
 ## Preparar Supabase
 
-1. Abre tu proyecto de desarrollo en Supabase. En **SQL Editor → New query**, pega [la migración inicial](supabase/migrations/20260101000000_init_schema.sql) y pulsa **Run**. Después, ejecuta [la migración del flujo cliente](supabase/migrations/20260102000000_client_flow.sql) en otra consulta. Si ya aplicaste la inicial, ejecuta solo la del flujo cliente.
+1. Abre tu proyecto de desarrollo en Supabase. En **SQL Editor → New query**, ejecuta en orden [la migración inicial](supabase/migrations/20260101000000_init_schema.sql), [la del flujo cliente](supabase/migrations/20260102000000_client_flow.sql) y [la del flujo proveedor](supabase/migrations/20260103000000_provider_flow.sql). Ejecuta cada archivo en una consulta separada y omite las migraciones ya aplicadas.
 2. Si quieres datos de ejemplo, abre otra consulta, pega [`supabase/seed.sql`](supabase/seed.sql) y pulsa **Run**. Puedes ejecutarla de nuevo sin duplicar los datos. No uses este paso en producción.
 3. En **Table Editor → public** verás las cinco tablas. Los datos de prueba no incluyen cuentas con contraseña: regístrate desde la app para probar el acceso.
 4. Copia la **Project URL** y la clave pública **anon** (o **publishable**) desde **Connect** o los ajustes del proyecto. No uses `service_role` ni una clave secreta.
@@ -25,4 +25,7 @@
 6. Con una cuenta **Cliente**, acepta el permiso de ubicación o marca tu posición en el mapa. Toca **Pedir Auxilio**, completa los datos y envía la solicitud. La foto es opcional (máximo 5 MB). Si falla la subida, puedes enviarla sin foto.
 7. La pantalla **Seguimiento** muestra los cambios en vivo. Al asignarse un proveedor aprobado, verás sus datos de contacto si los registró. Cuando el servicio esté completado, podrás calificarlo una vez.
 
-La segunda migración habilita Realtime para las solicitudes y prepara el bucket privado `request-photos`. Esta versión todavía no incluye el panel de proveedor ni la carga de documentos de identidad.
+8. Para probar como **Proveedor**, registra otra cuenta. Verás **Tu cuenta está en revisión**. En el proyecto de desarrollo, abre **Table Editor → provider_profiles**, identifica su fila y pon `verification_status` en `approved`. Configura un servicio y un vehículo que coincidan con una solicitud de la cuenta cliente (por ejemplo, `grua` y `carro`).
+9. En el panel del proveedor, desliza para actualizar y activa **En línea**. Acepta la solicitud y avanza por **En camino → En sitio → Completado**. La cuenta cliente puede ver el progreso desde **Seguimiento**.
+
+El flujo cliente habilita Realtime para las solicitudes y prepara el bucket privado `request-photos`. El flujo proveedor registra los cambios de estado en `request_events`. Todavía no hay panel web de administración ni carga de documentos de identidad.
