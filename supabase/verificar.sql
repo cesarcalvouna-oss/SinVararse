@@ -44,6 +44,7 @@ with comprobaciones(nombre, correcto) as (
     )),
     ('Fotos privadas', exists (
       select 1 from storage.buckets where id = 'request-photos' and not public and file_size_limit = 5242880
+        and allowed_mime_types @> array['image/jpeg', 'image/png', 'image/webp', 'image/heic', 'image/heif', 'image/gif']
     ))
 )
 select nombre, case when correcto then 'OK' else 'REVISAR' end as resultado
