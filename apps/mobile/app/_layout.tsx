@@ -1,0 +1,75 @@
+import type { Session } from '@supabase/supabase-js';
+import { Stack } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
+import { useEffect, useState } from 'react';
+import { ActivityIndicator, AppState, StyleSheet, Text, View } from 'react-native';
+import { SessionContext } from '../src/lib/auth';
+import { supabase } from '../src/lib/supabase';
+
+export default function RootLayout() {
+  const [session, setSession] = useState<Session | null | undefined>(undefined);
+
+  useEffect(() => {
+    if (!supabase) return;
+    const { auth } = supabase;
+    const { data: { subscription } } = auth.onAuthStateChange((_event, nextSession) => {
+      setSession(nextSession);
+    });
+
+    const refreshWhenActive = (state: typeof AppState.currentState) => {
+      if (state === 'active') void auth.startAutoRefresh();
+      else void auth.stopAutoRefresh();
+    };
+    refreshWhenActive(AppState.currentState);
+    const appState = AppState.addEventListener('change', refreshWhenActive);
+
+    return () => {
+      subscription.unsubscribe();
+      appState.remove();
+      void auth.stopAutoRefresh();
+    };
+  }, []);
+
+  if (!supabase || session === undefined) {
+    return (
+      <View style={styles.center}>
+        <StatusBar style="dark" />
+        {supabase ? (
+          <ActivityIndicator accessibilityLabel="Cargando sesión" />
+        ) : (
+          <Text style={styles.message}>
+            Configura EXPO_PUBLIC_SUPABASE_URL y EXPO_PUBLIC_SUPABASE_ANON_KEY en el
+            archivo .env y reinicia Expo. Usa HTTPS para la URL de Supabase; HTTP solo se
+            permite con localhost o 127.0.0.1.
+          </Text>
+        )}
+      </View>
+    );
+  }
+
+  return (
+    <SessionContext.Provider value={session}>
+      <StatusBar style="dark" />
+      <Stack>
+        <Stack.Screen name="index" options={{ headerShown: false }} />
+        <Stack.Protected guard={!session}>
+          <Stack.Screen name="(auth)/login" options={{ title: 'SinVararse' }} />
+        </Stack.Protected>
+        <Stack.Protected guard={!!session}>
+          <Stack.Screen name="(app)/home" options={{ title: 'Inicio' }} />
+        </Stack.Protected>
+      </Stack>
+    </SessionContext.Provider>
+  );
+}
+
+const styles = StyleSheet.create({
+  center: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    backgroundColor: '#fff',
+    padding: 24,
+  },
+  message: { textAlign: 'center', color: '#142238', fontSize: 16 },
+});
