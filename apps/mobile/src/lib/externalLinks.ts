@@ -32,8 +32,12 @@ function phoneDigits(phone: string) {
   return digits;
 }
 
-export async function openWhatsApp(coordinates: Coordinates, phone?: string) {
-  const text = encodeURIComponent(`Hola, esta es mi ubicación para el auxilio vial: ${mapsUrl(coordinates)}`);
+export async function openWhatsApp(
+  coordinates: Coordinates,
+  phone?: string,
+  message = 'Hola, esta es mi ubicación para el auxilio vial:',
+) {
+  const text = encodeURIComponent(`${message} ${mapsUrl(coordinates)}`);
   await Linking.openURL(`https://wa.me/${phone ? phoneDigits(phone) : ''}?text=${text}`);
 }
 

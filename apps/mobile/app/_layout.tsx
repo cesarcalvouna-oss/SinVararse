@@ -59,6 +59,7 @@ export default function RootLayout() {
           <Stack.Screen name="(app)/home" options={{ title: 'Inicio' }} />
           <Stack.Screen name="(app)/client/request" options={{ title: 'Pedir auxilio' }} />
           <Stack.Screen name="(app)/client/tracking/[id]" options={{ title: 'Seguimiento' }} />
+          <Stack.Screen name="(app)/provider/active/[id]" options={{ title: 'Servicio Activo' }} />
         </Stack.Protected>
       </Stack>
     </SessionContext.Provider>

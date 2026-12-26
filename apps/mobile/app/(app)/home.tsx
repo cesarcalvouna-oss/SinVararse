@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Button, StyleSheet, Text, View } from 'react-native';
 import { ClientHome } from '../../src/components/ClientHome';
+import { ProviderHome } from '../../src/components/ProviderHome';
 import { useSession } from '../../src/lib/auth';
 import { supabase } from '../../src/lib/supabase';
 import { roleLabels, type Profile } from '../../src/lib/types';
@@ -66,6 +67,9 @@ export default function HomeScreen() {
 
   if (userId && profile?.role === 'client') {
     return <ClientHome userId={userId} signOutControls={signOutControls} />;
+  }
+  if (userId && profile?.role === 'provider') {
+    return <ProviderHome userId={userId} signOutControls={signOutControls} />;
   }
 
   return (
