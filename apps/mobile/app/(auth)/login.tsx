@@ -1,9 +1,12 @@
 import type { AuthError } from '@supabase/supabase-js';
 import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { ActionButton } from '../../src/components/ActionButton';
 import { supabase } from '../../src/lib/supabase';
 import { color } from '../../src/lib/theme';
+
+const logoSource = require('../../assets/icon.png');
 
 type Role = 'client' | 'provider';
 type Feedback = { kind: 'error' | 'info'; message: string };
@@ -89,139 +92,215 @@ export default function LoginScreen() {
   }
 
   return (
-    <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
-      <View style={styles.hero}>
-        <Text style={styles.kicker}>ASISTENCIA VIAL · TÁCHIRA</Text>
-        <Text style={styles.title}>{isRegistration ? 'Registrarse' : 'Iniciar sesión'}</Text>
-      </View>
-
-      {isRegistration && (
-        <>
-          <Text style={styles.label}>Nombre completo</Text>
-          <TextInput
-            accessibilityLabel="Nombre completo"
-            autoComplete="name"
-            editable={!submitting}
-            keyboardAppearance="dark"
-            onChangeText={setFullName}
-            selectionColor={color.goldSoft}
-            style={styles.input}
-            value={fullName}
-          />
-          <Text style={styles.label}>Teléfono WhatsApp</Text>
-          <TextInput
-            accessibilityLabel="Teléfono WhatsApp"
-            autoComplete="tel"
-            editable={!submitting}
-            keyboardAppearance="dark"
-            keyboardType="phone-pad"
-            onChangeText={setPhone}
-            placeholder="+58414…"
-            placeholderTextColor={color.muted}
-            selectionColor={color.goldSoft}
-            style={styles.input}
-            value={phone}
-          />
-          <Text style={styles.label}>Quiero registrarme como</Text>
-          <View style={styles.roles} accessibilityRole="radiogroup">
-            {(['client', 'provider'] as const).map((option) => (
-              <Pressable
-                key={option}
-                accessibilityRole="radio"
-                accessibilityState={{ checked: role === option, disabled: submitting }}
-                disabled={submitting}
-                onPress={() => setRole(option)}
-                style={[styles.role, role === option && styles.activeRole]}
-              >
-                <Text style={[styles.label, role === option && styles.activeRoleText]}>
-                  {option === 'client' ? 'Cliente' : 'Proveedor'}
-                </Text>
-              </Pressable>
-            ))}
+    <SafeAreaView style={styles.safe}>
+      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.safe}>
+        <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
+          <View style={styles.hero}>
+            <Image
+              accessibilityLabel="Logo de SinVararse"
+              resizeMode="contain"
+              source={logoSource}
+              style={styles.logo}
+            />
+            <Text style={styles.kicker}>ASISTENCIA VIAL · SAN CRISTÓBAL, TÁCHIRA</Text>
+            <Text style={styles.subtitle}>Grúa, traslado y mecánico al sitio cuando más lo necesitas</Text>
           </View>
-        </>
-      )}
 
-      <Text style={styles.label}>Correo electrónico</Text>
-      <TextInput
-        accessibilityLabel="Correo electrónico"
-        autoCapitalize="none"
-        autoComplete="email"
-        editable={!submitting}
-        keyboardAppearance="dark"
-        keyboardType="email-address"
-        onChangeText={setEmail}
-        selectionColor={color.goldSoft}
-        style={styles.input}
-        value={email}
-      />
-      <Text style={styles.label}>Contraseña</Text>
-      <TextInput
-        accessibilityLabel="Contraseña"
-        autoCapitalize="none"
-        autoComplete={isRegistration ? 'new-password' : 'current-password'}
-        editable={!submitting}
-        keyboardAppearance="dark"
-        onChangeText={setPassword}
-        secureTextEntry
-        selectionColor={color.goldSoft}
-        style={styles.input}
-        value={password}
-      />
+          <View style={styles.card}>
+            <View style={styles.tabs} accessibilityRole="tablist">
+              <Pressable
+                accessibilityRole="tab"
+                accessibilityState={{ selected: !isRegistration, disabled: submitting }}
+                disabled={submitting}
+                onPress={() => {
+                  setIsRegistration(false);
+                  setFeedback(null);
+                }}
+                style={[styles.tab, !isRegistration && styles.activeTab]}
+              >
+                <Text style={[styles.tabText, !isRegistration && styles.activeTabText]}>Iniciar sesión</Text>
+              </Pressable>
+              <Pressable
+                accessibilityRole="tab"
+                accessibilityState={{ selected: isRegistration, disabled: submitting }}
+                disabled={submitting}
+                onPress={() => {
+                  setIsRegistration(true);
+                  setFeedback(null);
+                }}
+                style={[styles.tab, isRegistration && styles.activeTab]}
+              >
+                <Text style={[styles.tabText, isRegistration && styles.activeTabText]}>Registrarse</Text>
+              </Pressable>
+            </View>
 
-      {feedback && (
-        <Text accessibilityLiveRegion="polite" style={[styles.feedback, feedback.kind === 'error' && styles.error]}>
-          {feedback.message}
-        </Text>
-      )}
-      <ActionButton
-        variant="primary"
-        disabled={submitting}
-        title={submitting ? 'Un momento…' : isRegistration ? 'Crear cuenta' : 'Iniciar sesión'}
-        onPress={() => void submit()}
-      />
-      <Pressable
-        accessibilityRole="button"
-        disabled={submitting}
-        onPress={() => {
-          setIsRegistration(!isRegistration);
-          setFeedback(null);
-        }}
-        style={styles.toggle}
-      >
-        <Text style={styles.link}>
-          {isRegistration ? '¿Ya tienes cuenta? Inicia sesión' : '¿No tienes cuenta? Regístrate'}
-        </Text>
-      </Pressable>
-    </ScrollView>
+            {isRegistration && (
+              <>
+                <Text style={styles.label}>Nombre completo</Text>
+                <TextInput
+                  accessibilityLabel="Nombre completo"
+                  autoComplete="name"
+                  editable={!submitting}
+                  keyboardAppearance="dark"
+                  onChangeText={setFullName}
+                  placeholder="Tu nombre y apellido"
+                  placeholderTextColor={color.muted}
+                  selectionColor={color.goldSoft}
+                  style={styles.input}
+                  value={fullName}
+                />
+                <Text style={styles.label}>Teléfono WhatsApp</Text>
+                <TextInput
+                  accessibilityLabel="Teléfono WhatsApp"
+                  autoComplete="tel"
+                  editable={!submitting}
+                  keyboardAppearance="dark"
+                  keyboardType="phone-pad"
+                  onChangeText={setPhone}
+                  placeholder="+58414…"
+                  placeholderTextColor={color.muted}
+                  selectionColor={color.goldSoft}
+                  style={styles.input}
+                  value={phone}
+                />
+                <Text style={styles.label}>Quiero registrarme como</Text>
+                <View style={styles.roles} accessibilityRole="radiogroup">
+                  {(['client', 'provider'] as const).map((option) => (
+                    <Pressable
+                      key={option}
+                      accessibilityRole="radio"
+                      accessibilityState={{ checked: role === option, disabled: submitting }}
+                      disabled={submitting}
+                      onPress={() => setRole(option)}
+                      style={[styles.role, role === option && styles.activeRole]}
+                    >
+                      <Text style={[styles.roleText, role === option && styles.activeRoleText]}>
+                        {option === 'client' ? 'Cliente' : 'Proveedor'}
+                      </Text>
+                    </Pressable>
+                  ))}
+                </View>
+              </>
+            )}
+
+            <Text style={styles.label}>Correo electrónico</Text>
+            <TextInput
+              accessibilityLabel="Correo electrónico"
+              autoCapitalize="none"
+              autoComplete="email"
+              editable={!submitting}
+              keyboardAppearance="dark"
+              keyboardType="email-address"
+              onChangeText={setEmail}
+              placeholder="correo@ejemplo.com"
+              placeholderTextColor={color.muted}
+              selectionColor={color.goldSoft}
+              style={styles.input}
+              value={email}
+            />
+            <Text style={styles.label}>Contraseña</Text>
+            <TextInput
+              accessibilityLabel="Contraseña"
+              autoCapitalize="none"
+              autoComplete={isRegistration ? 'new-password' : 'current-password'}
+              editable={!submitting}
+              keyboardAppearance="dark"
+              onChangeText={setPassword}
+              placeholder="••••••••"
+              placeholderTextColor={color.muted}
+              secureTextEntry
+              selectionColor={color.goldSoft}
+              style={styles.input}
+              value={password}
+            />
+
+            {feedback && (
+              <Text accessibilityLiveRegion="polite" style={[styles.feedback, feedback.kind === 'error' && styles.error]}>
+                {feedback.message}
+              </Text>
+            )}
+            <View style={styles.submitWrap}>
+              <ActionButton
+                variant="primary"
+                disabled={submitting}
+                title={submitting ? 'Un momento…' : isRegistration ? 'Crear cuenta' : 'Iniciar sesión'}
+                onPress={() => void submit()}
+              />
+            </View>
+          </View>
+        </ScrollView>
+      </KeyboardAvoidingView>
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flexGrow: 1, padding: 24, gap: 12, backgroundColor: color.canvas },
-  hero: {
-    gap: 8, padding: 20, marginBottom: 10, borderRadius: 16, borderWidth: 1,
-    borderColor: color.border, backgroundColor: color.elevated,
+  safe: { flex: 1, backgroundColor: color.canvas },
+  container: { flexGrow: 1, justifyContent: 'center', padding: 20, gap: 18, backgroundColor: color.canvas },
+  hero: { alignItems: 'center', gap: 10, paddingTop: 8 },
+  logo: {
+    width: 112,
+    height: 112,
+    borderRadius: 26,
+    borderWidth: 1.5,
+    borderColor: color.gold,
   },
-  kicker: { fontSize: 12, fontWeight: '700', letterSpacing: 1.4, color: color.goldSoft },
-  title: { fontSize: 32, fontWeight: '700', color: color.text },
-  label: { fontSize: 16, color: color.secondary },
+  kicker: { fontSize: 12, fontWeight: '700', letterSpacing: 1.5, color: color.goldSoft, textAlign: 'center' },
+  subtitle: { fontSize: 14, color: color.muted, textAlign: 'center', maxWidth: 300 },
+  card: {
+    gap: 12,
+    padding: 20,
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: color.border,
+    backgroundColor: color.card,
+  },
+  tabs: {
+    flexDirection: 'row',
+    backgroundColor: color.elevated,
+    borderRadius: 12,
+    padding: 4,
+    borderWidth: 1,
+    borderColor: color.border,
+    marginBottom: 4,
+  },
+  tab: { flex: 1, paddingVertical: 10, borderRadius: 9, alignItems: 'center' },
+  activeTab: { backgroundColor: color.gold },
+  tabText: { fontSize: 15, fontWeight: '600', color: color.secondary },
+  activeTabText: { color: color.ink, fontWeight: '700' },
+  label: { fontSize: 14, fontWeight: '600', color: color.secondary },
   input: {
     minHeight: 48,
     borderWidth: 1,
     borderColor: color.border,
     backgroundColor: color.field,
     borderRadius: 12,
-    paddingHorizontal: 12,
+    paddingHorizontal: 14,
     fontSize: 16,
     color: color.text,
   },
-  roles: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  role: { borderWidth: 1, borderColor: color.border, backgroundColor: color.field, borderRadius: 12, padding: 12 },
+  roles: { flexDirection: 'row', gap: 10 },
+  role: {
+    flex: 1,
+    alignItems: 'center',
+    borderWidth: 1,
+    borderColor: color.border,
+    backgroundColor: color.field,
+    borderRadius: 12,
+    paddingVertical: 12,
+  },
   activeRole: { backgroundColor: color.gold, borderColor: color.gold },
+  roleText: { fontSize: 15, fontWeight: '600', color: color.secondary },
   activeRoleText: { color: color.ink, fontWeight: '700' },
-  feedback: { color: color.goldSoft, backgroundColor: color.elevated, fontSize: 16, padding: 12, borderRadius: 12 },
-  error: { color: color.danger },
-  toggle: { paddingVertical: 14, alignItems: 'center' },
-  link: { color: color.goldSoft, fontSize: 16, fontWeight: '600', textAlign: 'center' },
+  feedback: {
+    color: color.goldSoft,
+    backgroundColor: color.elevated,
+    borderWidth: 1,
+    borderColor: color.border,
+    fontSize: 14,
+    padding: 12,
+    borderRadius: 12,
+  },
+  error: { color: color.danger, borderColor: color.danger },
+  submitWrap: { marginTop: 4 },
 });

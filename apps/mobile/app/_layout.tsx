@@ -69,13 +69,14 @@ export default function RootLayout() {
           screenOptions={{
             headerStyle: { backgroundColor: color.canvas },
             headerTintColor: color.gold,
+            headerTitleStyle: { color: color.text, fontWeight: '700' },
             headerShadowVisible: false,
             contentStyle: { backgroundColor: color.canvas },
           }}
         >
           <Stack.Screen name="index" options={{ headerShown: false }} />
           <Stack.Protected guard={!session}>
-            <Stack.Screen name="(auth)/login" options={{ title: 'SinVararse' }} />
+            <Stack.Screen name="(auth)/login" options={{ headerShown: false }} />
           </Stack.Protected>
           <Stack.Protected guard={!!session}>
             <Stack.Screen name="(app)/home" options={{ title: 'Inicio' }} />
