@@ -40,6 +40,10 @@ begin
   assert public.is_invitation_admin();
   assert not public.is_admin();
   assert not exists (select 1 from public.admin_provider_candidate('admin@prueba.invalid'));
+  begin
+    perform public.admin_issue_invitation(auth.uid(), 'admin@prueba.invalid', '{grua}', '{carro}', true, true);
+    assert false;
+  exception when insufficient_privilege then null; end;
   assert (select id = candidate and not has_invitation from public.admin_provider_candidate(mail));
   begin
     perform public.admin_issue_invitation(candidate, mail, '{grua}', '{carro}', false, true);
@@ -76,6 +80,22 @@ do $$
 begin
   assert (select status = 'used' from public.admin_recent_invitations() where email = 'aspirante@prueba.invalid');
   assert not exists (select 1 from public.admin_provider_candidate('aspirante@prueba.invalid'));
+end;
+$$;
+reset role;
+-- Una invitación emitida por un operador de SQL sigue siendo válida para el titular.
+do $$
+begin
+  perform set_config('test.external', sinvararse_private.invitar_proveedor(
+    'admin@prueba.invalid', '{grua}', '{carro}'), true);
+end;
+$$;
+set local role authenticated;
+do $$
+begin
+  assert public.is_invitation_admin();
+  assert public.redeem_provider_invitation(current_setting('test.external')) = 'activated';
+  assert public.redeem_provider_invitation(current_setting('test.external')) = 'invalid';
 end;
 $$;
 reset role;

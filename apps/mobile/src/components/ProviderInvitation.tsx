@@ -75,20 +75,15 @@ export function ProviderInvitation({ onActivated }: { onActivated: () => void })
                   <ActionButton title="Reintentar" onPress={() => setAttempt(n => n + 1)} />
                   <ActionButton title="Cancelar" onPress={close} />
                 </>
-              ) : account === 'admin' ? (
-                <>
-                  <Text style={styles.text}>
-                    Esta cuenta administra las invitaciones y no puede invitarse a sí misma.
-                    Para probar como proveedor, registra y confirma otro correo en la app.
-                  </Text>
-                  <Text style={styles.text}>
-                    Genera la invitación para ese correo desde el panel de afiliación.
-                    Luego entra en la app con esa segunda cuenta para canjear el código.
-                  </Text>
-                  <ActionButton title="Entendido" onPress={close} />
-                </>
               ) : (
                 <>
+                  {account === 'admin' && (
+                    <Text style={styles.text}>
+                      No puedes invitarte desde tu propio panel. Para probar la afiliación, invita a otra
+                      cuenta confirmada y entra con ella. Solo continúa aquí si ya recibiste una invitación
+                      para el correo de arriba.
+                    </Text>
+                  )}
                   <Text style={styles.text}>
                     Tras aprobar la entrevista y la prueba presencial, usa el código emitido para este correo.
                     Dura 48 horas y no es tu contraseña.
