@@ -8,6 +8,7 @@ import { supabase } from '../lib/supabase';
 import { color } from '../lib/theme';
 import { serviceLabels, statusLabels, type ServiceRequest } from '../lib/types';
 import { ActionButton } from './ActionButton';
+import { LastClientService } from './LastClientService';
 
 const sanCristobal = { latitude: 7.7669, longitude: -72.2250 };
 const mapZoom = { latitudeDelta: 0.018, longitudeDelta: 0.018 };
@@ -21,7 +22,6 @@ export function ClientHome({ userId, accountControls }: { userId: string; accoun
   const [mapReady, setMapReady] = useState(false);
   const [locationMessage, setLocationMessage] = useState('Buscando tu ubicación… Puedes mover el pin.');
   const [requests, setRequests] = useState<RequestSummary[]>([]);
-  const [completed, setCompleted] = useState<RequestSummary | null>(null);
   const [requestsError, setRequestsError] = useState(false);
   const map = useRef<MapView>(null);
   const movedPin = useRef(false);
@@ -74,18 +74,12 @@ export function ClientHome({ userId, accountControls }: { userId: string; accoun
     async function loadRequests() {
       setRequestsError(false);
       try {
-        const [ongoing, lastCompleted] = await Promise.all([
-          client.from('service_requests').select('id, status, service_type')
-            .eq('client_id', userId).in('status', activeStatuses).order('created_at', { ascending: false })
-            .overrideTypes<RequestSummary[], { merge: false }>(),
-          client.from('service_requests').select('id, status, service_type')
-            .eq('client_id', userId).eq('status', 'completed').order('updated_at', { ascending: false })
-            .limit(1).maybeSingle<RequestSummary>(),
-        ]);
+        const ongoing = await client.from('service_requests').select('id, status, service_type')
+          .eq('client_id', userId).in('status', activeStatuses).order('created_at', { ascending: false })
+          .overrideTypes<RequestSummary[], { merge: false }>();
         if (!active) return;
         if (!ongoing.error) setRequests(ongoing.data);
-        if (!lastCompleted.error) setCompleted(lastCompleted.data);
-        setRequestsError(Boolean(ongoing.error || lastCompleted.error));
+        setRequestsError(Boolean(ongoing.error));
       } catch {
         if (active) setRequestsError(true);
       }
@@ -148,7 +142,7 @@ export function ClientHome({ userId, accountControls }: { userId: string; accoun
           <ActionButton title="Ver solicitud activa" onPress={() => openTracking(request.id)} />
         </View>
       ))}
-      {completed && <ActionButton title="Ver último servicio completado" onPress={() => openTracking(completed.id)} />}
+      <LastClientService userId={userId} />
       {accountControls}
     </ScrollView>
   );

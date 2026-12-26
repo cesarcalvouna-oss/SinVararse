@@ -7,6 +7,7 @@ import { supabase } from '../lib/supabase';
 import { color } from '../lib/theme';
 import { serviceLabels, statusLabels, vehicleLabels, type ServiceRequest } from '../lib/types';
 import { ActionButton } from './ActionButton';
+import { LastClientService } from './LastClientService';
 import { ProviderInvitation } from './ProviderInvitation';
 
 type ProviderProfile = {
@@ -282,6 +283,7 @@ export function ProviderHome({ userId, signOutControls }: { userId: string; sign
           ))}
         </>
       )}
+      <LastClientService userId={userId} />
       {signOutControls}
     </ScrollView>
   );
