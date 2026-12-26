@@ -36,10 +36,10 @@ export function Portal({ url, publishableKey }: { url: string; publishableKey: s
         setError('No pudimos iniciar sesión. Verifica tu correo, tu contraseña y tu conexión.');
         return;
       }
-      const result = await client.rpc('is_admin');
+      const result = await client.rpc('is_invitation_admin');
       if (result.error || result.data !== true) {
         await client.auth.signOut({ scope: 'local' });
-        setError(result.error ? 'No se pudo verificar el acceso.' : 'Esta cuenta no tiene permisos de administrador.');
+        setError(result.error ? 'Falta verificar la configuración del panel.' : 'Esta cuenta no está autorizada para emitir invitaciones.');
         return;
       }
       form.reset();

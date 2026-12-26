@@ -109,6 +109,7 @@ auxilio-vial-tachira/
 6. **Servicio Activo Proveedor:** datos del cliente, botón **"Abrir en Google Maps / Waze"**, botón **WhatsApp** y botones para avanzar estado (*En camino → En sitio → Completado*).
 
 **Panel Admin Web (Next.js — 1 pantalla principal):**
+- Acceso exclusivo para la cuenta designada por identificador y correo confirmado. El permiso de afiliación es independiente del rol móvil.
 - Buscar al aspirante por correo confirmado, validar la entrevista y la prueba presencial, autorizar servicios y vehículos, generar y anular invitaciones. La vista de solicitudes activas queda para una fase posterior.
 
 ---
@@ -142,7 +143,7 @@ auxilio-vial-tachira/
 
 ### Semana 3 — Panel Admin + Auditoría de Seguridad
 - **Cuenta 1 (rama `feature/admin-panel`):**
-  > Crea el panel admin mínimo en `apps/admin` (Next.js + TypeScript) con login exclusivo para usuarios con `role = 'admin'` que permita aprobar o rechazar proveedores en estado `pending` y ver las solicitudes activas.
+  > Crea el panel de afiliación en `apps/admin` (Next.js + TypeScript) con login exclusivo para la cuenta designada, para emitir y anular invitaciones después de la entrevista y la prueba presencial.
 - **Cuenta 2 (Auditoría):**
   > Actúa como auditor de seguridad y revisor senior. Revisa todo el repositorio (app móvil, panel admin y políticas RLS de Supabase), lista cualquier vulnerabilidad crítica, fuga de claves o fallo de permisos, y abre un PR corrigiendo los problemas encontrados.
 

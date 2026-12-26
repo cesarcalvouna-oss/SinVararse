@@ -2,12 +2,15 @@ begin;
 insert into auth.users (id, email, email_confirmed_at) values
   ('20000000-0000-4000-8000-000000000001', 'admin@prueba.invalid', now()),
   ('20000000-0000-4000-8000-000000000002', 'aspirante@prueba.invalid', now());
-update public.profiles set role = 'admin' where id = '20000000-0000-4000-8000-000000000001';
+insert into sinvararse_private.invitation_owner (user_id, confirmed_email)
+values ('20000000-0000-4000-8000-000000000001', 'admin@prueba.invalid')
+on conflict (singleton) do update set user_id = excluded.user_id, confirmed_email = excluded.confirmed_email;
 
 set local role authenticated;
 set local request.jwt.claim.sub = '20000000-0000-4000-8000-000000000002';
 do $$
 begin
+  assert not public.is_invitation_admin();
   begin
     perform public.admin_provider_candidate('aspirante@prueba.invalid');
     assert false;
@@ -34,6 +37,9 @@ declare
   mail text := 'aspirante@prueba.invalid';
   sent timestamptz;
 begin
+  assert public.is_invitation_admin();
+  assert not public.is_admin();
+  assert not exists (select 1 from public.admin_provider_candidate('admin@prueba.invalid'));
   assert (select id = candidate and not has_invitation from public.admin_provider_candidate(mail));
   begin
     perform public.admin_issue_invitation(candidate, mail, '{grua}', '{carro}', false, true);
@@ -44,7 +50,7 @@ begin
     assert false;
   exception when raise_exception then null; end;
   begin
-    perform public.admin_issue_invitation(auth.uid(), mail, '{grua}', '{carro}', true, true);
+    perform public.admin_issue_invitation(gen_random_uuid(), mail, '{grua}', '{carro}', true, true);
     assert false;
   exception when raise_exception then null; end;
   perform set_config('test.revoked', public.admin_issue_invitation(candidate, mail, '{grua}', '{carro}', true, true), true);
@@ -70,6 +76,16 @@ do $$
 begin
   assert (select status = 'used' from public.admin_recent_invitations() where email = 'aspirante@prueba.invalid');
   assert not exists (select 1 from public.admin_provider_candidate('aspirante@prueba.invalid'));
+end;
+$$;
+reset role;
+update public.profiles set role = 'admin' where id = auth.uid();
+update auth.users set email = 'otro@prueba.invalid' where id = auth.uid();
+set local role authenticated;
+do $$
+begin
+  assert public.is_admin();
+  assert not public.is_invitation_admin();
 end;
 $$;
 rollback;

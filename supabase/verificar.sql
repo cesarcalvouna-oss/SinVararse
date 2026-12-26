@@ -24,7 +24,9 @@ with comprobaciones(nombre, correcto) as (
       and to_regprocedure('sinvararse_private.invitar_proveedor(text,public.service_type[],public.vehicle_type[])') is not null
     ),
     ('Panel de invitaciones',
-      has_function_privilege('authenticated', to_regprocedure('public.admin_provider_candidate(text)'), 'execute')
+      has_function_privilege('authenticated', to_regprocedure('public.is_invitation_admin()'), 'execute')
+      and has_function_privilege('authenticated', to_regprocedure('public.cancel_open_request(uuid)'), 'execute')
+      and has_function_privilege('authenticated', to_regprocedure('public.admin_provider_candidate(text)'), 'execute')
       and has_function_privilege('authenticated', to_regprocedure('public.admin_issue_invitation(uuid,text,public.service_type[],public.vehicle_type[],boolean,boolean)'), 'execute')
       and has_function_privilege('authenticated', to_regprocedure('public.admin_recent_invitations()'), 'execute')
       and has_function_privilege('authenticated', to_regprocedure('public.admin_revoke_invitation(uuid,timestamptz)'), 'execute')
