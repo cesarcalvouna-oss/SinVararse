@@ -47,8 +47,23 @@ function PortablePanel() {
         </div>
         {failed ? (
           <>
-            <p role="alert">No se pudo conectar con SinVararse. Comprueba tu conexión a internet.</p>
+            <p role="alert">No se pudo cargar la configuración de SinVararse. Comprueba tu conexión a internet.</p>
             <button onClick={() => { setFailed(false); setAttempt(n => n + 1); }}>Reintentar</button>
+            <details>
+              <summary>Configurar manualmente</summary>
+              <form onSubmit={event => {
+                event.preventDefault();
+                const value = new FormData(event.currentTarget).get('publicKey');
+                if (typeof value === 'string' && value.startsWith('sb_publishable_')) setKey(value);
+              }}>
+                <p>Usa solo la clave pública de SinVararse de Supabase → Settings → API Keys. No se guarda al cerrar.</p>
+                <label>Clave pública (publishable)
+                  <input name="publicKey" required pattern="sb_publishable_.+" placeholder="sb_publishable_…"
+                    autoCapitalize="none" autoComplete="off" spellCheck={false} />
+                </label>
+                <button>Continuar</button>
+              </form>
+            </details>
           </>
         ) : <p role="status">Conectando con SinVararse…</p>}
       </section>
