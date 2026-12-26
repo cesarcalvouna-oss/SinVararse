@@ -5,7 +5,8 @@ import { createClient, processLock } from '@supabase/supabase-js';
 function getProjectUrl(value: string | undefined) {
   try {
     const url = new URL(value?.trim() ?? '');
-    return url.protocol === 'https:' || url.protocol === 'http:' ? url.href : null;
+    const isLoopback = url.hostname === 'localhost' || url.hostname === '127.0.0.1';
+    return url.protocol === 'https:' || (url.protocol === 'http:' && isLoopback) ? url.href : null;
   } catch {
     return null;
   }

@@ -39,7 +39,8 @@ export default function RootLayout() {
         ) : (
           <Text style={styles.message}>
             Configura EXPO_PUBLIC_SUPABASE_URL y EXPO_PUBLIC_SUPABASE_ANON_KEY en el
-            archivo .env y reinicia Expo.
+            archivo .env y reinicia Expo. Usa HTTPS para la URL de Supabase; HTTP solo se
+            permite con localhost o 127.0.0.1.
           </Text>
         )}
       </View>
