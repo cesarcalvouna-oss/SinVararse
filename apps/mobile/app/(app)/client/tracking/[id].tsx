@@ -25,6 +25,22 @@ function RequestTracking({ id, clientId }: { id: string; clientId: string }) {
   const [error, setError] = useState(false);
   const [offline, setOffline] = useState(false);
   const [revision, setRevision] = useState(0);
+  const [cancelling, setCancelling] = useState(false);
+
+  async function cancelOpenRequest() {
+    if (!supabase || cancelling) return;
+    setCancelling(true);
+    try {
+      const { data, error } = await supabase.rpc('cancel_open_request', { request_uuid: id });
+      if (error) throw error;
+      if (!data) Alert.alert('La solicitud ya no está abierta', 'Revisa su estado actual.');
+    } catch {
+      Alert.alert('No pudimos confirmar la cancelación', 'Comprueba el seguimiento antes de volver a intentar.');
+    } finally {
+      setCancelling(false);
+      setRevision(n => n + 1);
+    }
+  }
 
   useFocusEffect(useCallback(() => {
     if (!supabase) return;
@@ -91,6 +107,16 @@ function RequestTracking({ id, clientId }: { id: string; clientId: string }) {
                 </Text>
               ))}
             </View>
+          )}
+          {request.status === 'open' && (
+            <ActionButton
+              title={cancelling ? 'Cancelando…' : 'Cancelar solicitud'}
+              disabled={cancelling}
+              onPress={() => Alert.alert('¿Cancelar solicitud?', 'Dejaremos de buscar un proveedor.', [
+                { text: 'Seguir buscando', style: 'cancel' },
+                { text: 'Cancelar solicitud', style: 'destructive', onPress: () => void cancelOpenRequest() },
+              ])}
+            />
           )}
           {request.provider_id && <ContactCard key={`${request.provider_id}:${revision}`} request={request} />}
           {request.status === 'completed' && request.provider_id && (

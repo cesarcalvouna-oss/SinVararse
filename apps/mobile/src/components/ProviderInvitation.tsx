@@ -27,7 +27,7 @@ export function ProviderInvitation({ onActivated }: { onActivated: () => void })
         close();
         onActivated();
       } else if (data === 'active_request') {
-        setError('Finaliza tus solicitudes de auxilio antes de activar tu cuenta de proveedor.');
+        setError('Termina tus servicios pendientes. Si aún buscas ayuda, puedes cancelar la solicitud desde Seguimiento.');
       } else {
         setError('Código incorrecto, vencido, usado o de otra cuenta. Consulta con SinVararse.');
       }

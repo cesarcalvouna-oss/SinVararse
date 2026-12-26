@@ -49,9 +49,20 @@ begin
 end;
 $$;
 
-reset role;
-update public.service_requests set status = 'cancelled' where client_id = auth.uid();
-set local role authenticated;
+set local request.jwt.claim.sub = '10000000-0000-4000-8000-000000000002';
+do $$
+declare
+  request_id uuid;
+begin
+  perform set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000001', true);
+  select id into strict request_id from public.service_requests where client_id = auth.uid();
+  perform set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000002', true);
+  assert not public.cancel_open_request(request_id);
+  perform set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000001', true);
+  assert public.cancel_open_request(request_id);
+  assert not public.cancel_open_request(request_id);
+end;
+$$;
 do $$
 begin
   assert public.redeem_provider_invitation(current_setting('test.code')) = 'activated';
