@@ -2,12 +2,10 @@
 
 import { createClient } from '@supabase/supabase-js';
 import { ArrowRight, Eye, EyeOff, LockKeyhole, LogOut, ShieldCheck } from 'lucide-react';
-import Image from 'next/image';
-import { useEffect, useState, type FormEvent } from 'react';
-import logo from './icon.png';
+import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { Invitations } from './Invitations';
 
-export function Portal({ url, publishableKey }: { url: string; publishableKey: string }) {
+export function Portal({ url, publishableKey, logo }: { url: string; publishableKey: string; logo: ReactNode }) {
   const [client] = useState(() => createClient(url, publishableKey, {
     auth: { persistSession: false, detectSessionInUrl: false },
   }));
@@ -57,7 +55,7 @@ export function Portal({ url, publishableKey }: { url: string; publishableKey: s
       <header>
         <div className="bar">
           <div className="brand">
-            <Image src={logo} unoptimized alt="" width={44} height={44} />
+            {logo}
             <strong>Sin<span>Vararse</span></strong>
           </div>
           {admin ? (
@@ -68,7 +66,7 @@ export function Portal({ url, publishableKey }: { url: string; publishableKey: s
           ) : <div className="muted"><LockKeyhole /> Acceso privado</div>}
         </div>
       </header>
-      {admin ? <Invitations client={client} /> : (
+      {admin ? <Invitations client={client} adminEmail={admin} /> : (
         <main className="login">
           <section>
             <div className="kicker"><ShieldCheck /> Administración</div>

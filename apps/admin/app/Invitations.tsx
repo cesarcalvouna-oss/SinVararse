@@ -19,7 +19,7 @@ const dateFormat = new Intl.DateTimeFormat('es-VE', {
   timeZone: 'America/Caracas', dateStyle: 'medium', timeStyle: 'short',
 });
 
-export function Invitations({ client }: { client: SupabaseClient }) {
+export function Invitations({ client, adminEmail }: { client: SupabaseClient; adminEmail: string }) {
   const [email, setEmail] = useState('');
   const [candidate, setCandidate] = useState<Candidate | null>(null);
   const [recent, setRecent] = useState<Invitation[]>([]);
@@ -56,6 +56,10 @@ export function Invitations({ client }: { client: SupabaseClient }) {
 
   async function lookup(event: FormEvent) {
     event.preventDefault();
+    if (email.trim().toLowerCase() === adminEmail.toLowerCase()) {
+      setMessage('No puedes invitarte a ti mismo. Para probar la afiliación, registra y confirma otro correo en la app móvil.');
+      return;
+    }
     setBusy(true);
     setMessage('');
     const { data, error } = await client.rpc('admin_provider_candidate', { candidate_email: email.trim() });
@@ -115,7 +119,7 @@ export function Invitations({ client }: { client: SupabaseClient }) {
           {!candidate ? (
             <form onSubmit={lookup}>
               <h2><UserCheck /> Nueva invitación</h2>
-              <p>Busca la cuenta que el aspirante registró y confirmó en la app.</p>
+              <p>Busca el correo confirmado del aspirante. Debe ser distinto del que usas para administrar el panel.</p>
               <label>Correo del aspirante
                 <input type="email" value={email} onChange={e => setEmail(e.target.value)}
                   required disabled={busy} placeholder="aspirante@correo.com" autoComplete="off" />

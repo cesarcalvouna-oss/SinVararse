@@ -38,7 +38,7 @@ Si **Seguimiento en tiempo real** sigue en **REVISAR**, comprueba que la publica
 8. Para probar como **Proveedor**, registra y confirma otra cuenta. Sigue el proceso de afiliación de abajo. Usa un servicio y un vehículo compatibles con la solicitud de tu cliente.
 9. En el panel del proveedor, desliza para actualizar y activa **En línea**. Acepta la solicitud y avanza por **En camino → En sitio → Completado**. La cuenta cliente puede ver el progreso desde **Seguimiento**.
 
-Si Expo Go muestra `Failed to download remote update`, comprueba que Metro sigue activo y escanea su QR actual. Para evitar cortes del túnel usa `npm start` en la misma red local. Expo Go no es una instalación independiente.
+Si Expo Go muestra `Failed to download remote update`, comprueba que Metro sigue activo y escanea su QR actual. Para evitar cortes del túnel usa `npm start` en la misma red local. Para probar sin herramientas de desarrollo y con una descarga más ligera, usa `npm run pilot`. Expo Go no es una instalación independiente.
 
 ## Panel de afiliación
 
@@ -52,3 +52,11 @@ Si Expo Go muestra `Failed to download remote update`, comprueba que Metro sigue
 El panel gestiona invitaciones, no evalúa candidatos automáticamente ni almacena documentos. Solo como alternativa administrativa, se puede emitir desde SQL Editor con [`supabase/invitar_proveedor.sql`](supabase/invitar_proveedor.sql). No compartas el acceso a Supabase con los aspirantes.
 
 En una base **de desarrollo** ya migrada, las [pruebas de invitaciones](supabase/tests/provider_invitations.sql) y [del panel](supabase/tests/invitation_panel.sql) comprueban permisos, emisión, canje y anulación en transacciones que se revierten al terminar.
+
+### Panel portátil, sin servidor Next.js
+
+El panel también funciona como un único HTML en Chrome. Incluye su interfaz y dependencias, pero necesita internet para conectarse directamente a Supabase. Usa la misma cuenta, autenticación y permisos que el panel web.
+
+1. Desde la raíz, con la CLI de Supabase autenticada, ejecuta `supabase functions deploy panel-config --project-ref TU_PROYECTO --no-verify-jwt`. Solo esta función de configuración es pública: entrega la clave **publishable** predeterminada del proyecto antes del inicio de sesión. No consulta usuarios ni emite invitaciones.
+2. En `apps/admin`, ejecuta `npm ci` y `npm run portable -- TU_PROYECTO`. Sustituye `TU_PROYECTO` en ambos comandos por el identificador de 20 caracteres, no la URL ni una clave.
+3. Abre `dist/index.html` directamente en Chrome o publica únicamente `dist` en un alojamiento estático con HTTPS. No modifiques ni minifiques el HTML al subirlo: el navegador verifica la integridad del script. Distribuye el archivo por un canal de confianza y reemplázalo al actualizar el panel.
