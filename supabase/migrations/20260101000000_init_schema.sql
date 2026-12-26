@@ -281,6 +281,7 @@ with check (
   and exists (
     select 1 from public.profiles
     where id = (select auth.uid()) and role = 'client'
+    for share
   )
 );
 
