@@ -1,6 +1,6 @@
 begin;
 
-create function public.request_client_contact(request_uuid uuid)
+create or replace function public.request_client_contact(request_uuid uuid)
 returns table (full_name text, phone_whatsapp text)
 language sql
 stable
@@ -18,7 +18,7 @@ $$;
 revoke all on function public.request_client_contact(uuid) from public, anon, authenticated;
 grant execute on function public.request_client_contact(uuid) to authenticated;
 
-create function public.record_provider_request_status()
+create or replace function public.record_provider_request_status()
 returns trigger
 language plpgsql
 security definer
@@ -35,10 +35,11 @@ begin
 end;
 $$;
 
-create trigger record_provider_request_status
+create or replace trigger record_provider_request_status
 after update of status on public.service_requests
 for each row execute function public.record_provider_request_status();
 
+drop policy if exists provider_open_requests_broadcast on realtime.messages;
 create policy provider_open_requests_broadcast on realtime.messages
 for select to authenticated
 using (
@@ -51,7 +52,7 @@ using (
   )
 );
 
-create function public.notify_provider_open_requests()
+create or replace function public.notify_provider_open_requests()
 returns trigger
 language plpgsql
 security definer
@@ -66,7 +67,7 @@ begin
 end;
 $$;
 
-create trigger notify_provider_open_requests
+create or replace trigger notify_provider_open_requests
 after insert or update or delete on public.service_requests
 for each row execute function public.notify_provider_open_requests();
 
