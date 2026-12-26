@@ -9,6 +9,8 @@ Si las seis filas dicen **OK**, pasa al paso 4. Si aparece **REVISAR**, usa las 
 del paso 1 en orden y vuelve a comprobar. Puedes repetirlas sobre la instalación de SinVararse:
 conservan las filas y vuelven a aplicar las funciones, permisos y políticas de la app.
 Si personalizaste esos permisos o políticas, compara los cambios antes de ejecutar.
+Si **Seguimiento en tiempo real** sigue en **REVISAR**, comprueba que la publicación
+`supabase_realtime` incluya los cambios `UPDATE`. Los scripts no cambian esa opción global.
 
 1. Abre tu proyecto de desarrollo en Supabase. En **SQL Editor → New query**, ejecuta en orden [la migración inicial](supabase/migrations/20260101000000_init_schema.sql), [la del flujo cliente](supabase/migrations/20260102000000_client_flow.sql) y [la del flujo proveedor](supabase/migrations/20260103000000_provider_flow.sql). Ejecuta cada archivo en una consulta separada y omite las migraciones ya aplicadas.
 2. Si quieres datos de ejemplo, abre otra consulta, pega [`supabase/seed.sql`](supabase/seed.sql) y pulsa **Run**. Puedes ejecutarla de nuevo sin duplicar los datos. No uses este paso en producción.

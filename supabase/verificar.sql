@@ -38,8 +38,9 @@ with comprobaciones(nombre, correcto) as (
       )
     )),
     ('Seguimiento en tiempo real', exists (
-      select 1 from pg_publication_tables
-      where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = 'service_requests'
+      select 1 from pg_publication_tables join pg_publication using (pubname)
+      where pubname = 'supabase_realtime' and pubupdate
+        and schemaname = 'public' and tablename = 'service_requests'
     )),
     ('Fotos privadas', exists (
       select 1 from storage.buckets where id = 'request-photos' and not public and file_size_limit = 5242880
