@@ -3,6 +3,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { ActionButton } from '../../src/components/ActionButton';
 import { ClientHome } from '../../src/components/ClientHome';
 import { ProviderHome } from '../../src/components/ProviderHome';
+import { ProviderInvitation } from '../../src/components/ProviderInvitation';
 import { useSession } from '../../src/lib/auth';
 import { supabase } from '../../src/lib/supabase';
 import { color } from '../../src/lib/theme';
@@ -67,7 +68,17 @@ export default function HomeScreen() {
   );
 
   if (userId && profile?.role === 'client') {
-    return <ClientHome userId={userId} signOutControls={signOutControls} />;
+    return (
+      <ClientHome
+        userId={userId}
+        accountControls={(
+          <>
+            <ProviderInvitation onActivated={() => setProfile({ ...profile, role: 'provider' })} />
+            {signOutControls}
+          </>
+        )}
+      />
+    );
   }
   if (userId && profile?.role === 'provider') {
     return <ProviderHome userId={userId} signOutControls={signOutControls} />;

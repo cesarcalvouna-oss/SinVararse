@@ -7,6 +7,7 @@ import { supabase } from '../lib/supabase';
 import { color } from '../lib/theme';
 import { serviceLabels, statusLabels, vehicleLabels, type ServiceRequest } from '../lib/types';
 import { ActionButton } from './ActionButton';
+import { ProviderInvitation } from './ProviderInvitation';
 
 type ProviderProfile = {
   verification_status: 'pending' | 'approved' | 'rejected';
@@ -224,7 +225,8 @@ export function ProviderHome({ userId, signOutControls }: { userId: string; sign
       {profile?.verification_status === 'pending' && (
         <View style={styles.card}>
           <Text style={styles.highlight}>Tu cuenta está en revisión</Text>
-          <Text style={styles.text}>Cuando la aprueben, podrás ponerte en línea y ver las solicitudes abiertas.</Text>
+          <Text style={styles.text}>Después de la entrevista y la prueba presencial, activa tu perfil con tu invitación.</Text>
+          <ProviderInvitation onActivated={() => void load()} />
         </View>
       )}
       {profile?.verification_status === 'rejected' && (

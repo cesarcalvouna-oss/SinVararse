@@ -14,7 +14,7 @@ const mapZoom = { latitudeDelta: 0.018, longitudeDelta: 0.018 };
 const activeStatuses = ['open', 'accepted', 'on_the_way', 'arrived'];
 type RequestSummary = Pick<ServiceRequest, 'id' | 'status' | 'service_type'>;
 
-export function ClientHome({ userId, signOutControls }: { userId: string; signOutControls: ReactNode }) {
+export function ClientHome({ userId, accountControls }: { userId: string; accountControls: ReactNode }) {
   const router = useRouter();
   const [pin, setPin] = useState<Coordinates>(sanCristobal);
   const [gpsCenter, setGpsCenter] = useState<Coordinates | null>(null);
@@ -149,7 +149,7 @@ export function ClientHome({ userId, signOutControls }: { userId: string; signOu
         </View>
       ))}
       {completed && <ActionButton title="Ver último servicio completado" onPress={() => openTracking(completed.id)} />}
-      {signOutControls}
+      {accountControls}
     </ScrollView>
   );
 }

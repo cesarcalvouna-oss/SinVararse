@@ -100,25 +100,14 @@ language plpgsql
 security definer
 set search_path = ''
 as $$
-declare
-  signup_role public.user_role := 'client';
 begin
-  if new.raw_user_meta_data ->> 'role' = 'provider' then
-    signup_role := 'provider';
-  end if;
-
   insert into public.profiles (id, full_name, phone_whatsapp, role)
   values (
     new.id,
     nullif(btrim(new.raw_user_meta_data ->> 'full_name'), ''),
     nullif(btrim(new.raw_user_meta_data ->> 'phone_whatsapp'), ''),
-    signup_role
+    'client'
   );
-
-  if signup_role = 'provider' then
-    insert into public.provider_profiles (id) values (new.id);
-  end if;
-
   return new;
 end;
 $$;
@@ -132,8 +121,7 @@ select
   id,
   nullif(btrim(raw_user_meta_data ->> 'full_name'), ''),
   nullif(btrim(raw_user_meta_data ->> 'phone_whatsapp'), ''),
-  case when raw_user_meta_data ->> 'role' = 'provider'
-    then 'provider'::public.user_role else 'client'::public.user_role end
+  'client'
 from auth.users u
 where not exists (select 1 from public.profiles p where p.id = u.id)
 on conflict (id) do nothing;
@@ -223,7 +211,7 @@ revoke all on public.profiles, public.provider_profiles, public.service_requests
 grant select, update (full_name, phone_whatsapp) on public.profiles to authenticated;
 grant select (id, services, vehicle_types, city, verification_status, is_online,
   current_lat, current_lng, location_updated_at),
-  update (is_online, current_lat, current_lng, location_updated_at, verification_status)
+  update (is_online, current_lat, current_lng, location_updated_at)
   on public.provider_profiles to authenticated;
 grant select, insert (client_id, vehicle_type, service_type, description, photo_url,
   pickup_lat, pickup_lng, pickup_reference),

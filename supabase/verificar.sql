@@ -16,6 +16,19 @@ with comprobaciones(nombre, correcto) as (
         (to_regclass('public.service_requests'), 'notify_provider_open_requests')
       )
     )),
+    ('Afiliación por invitación',
+      has_function_privilege('authenticated', to_regprocedure('public.redeem_provider_invitation(text)'), 'execute')
+      and not has_function_privilege('anon', to_regprocedure('public.redeem_provider_invitation(text)'), 'execute')
+      and not has_schema_privilege('authenticated', to_regnamespace('sinvararse_private'), 'usage')
+      and not has_column_privilege('authenticated', to_regclass('public.provider_profiles'), 'verification_status', 'update')
+      and to_regprocedure('sinvararse_private.invitar_proveedor(text,public.service_type[],public.vehicle_type[])') is not null
+    ),
+    ('Panel de invitaciones',
+      has_function_privilege('authenticated', to_regprocedure('public.admin_provider_candidate(text)'), 'execute')
+      and has_function_privilege('authenticated', to_regprocedure('public.admin_issue_invitation(uuid,text,public.service_type[],public.vehicle_type[],boolean,boolean)'), 'execute')
+      and has_function_privilege('authenticated', to_regprocedure('public.admin_recent_invitations()'), 'execute')
+      and has_function_privilege('authenticated', to_regprocedure('public.admin_revoke_invitation(uuid,timestamptz)'), 'execute')
+    ),
     ('Contacto de cliente y proveedor',
       has_function_privilege('authenticated', to_regprocedure('public.request_client_contact(uuid)'), 'execute')
       and has_function_privilege('authenticated', to_regprocedure('public.request_provider_contact(uuid)'), 'execute')

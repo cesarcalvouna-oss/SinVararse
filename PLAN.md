@@ -101,7 +101,7 @@ auxilio-vial-tachira/
 
 ## 5. Las 6 Pantallas del MVP (App Android)
 
-1. **Login / Registro:** correo + contraseña, nombre, teléfono WhatsApp y elección de rol (`Cliente` o `Proveedor`).
+1. **Login / Registro:** correo + contraseña, nombre y teléfono WhatsApp. Registro abierto para clientes. Afiliación como proveedor solo con invitación de un uso vinculada a la cuenta confirmada, después de entrevista y prueba presencial.
 2. **Inicio Cliente (Mapa):** detecta ubicación GPS (con opción de mover el pin manualmente si hay mala señal) y botón principal **"Pedir Auxilio"**.
 3. **Formulario de Solicitud:** selecciona tipo de vehículo, tipo de servicio, referencia de dirección, descripción corta y foto opcional.
 4. **Seguimiento Cliente:** muestra estado en tiempo real (*Buscando → Aceptado → En camino → En sitio → Completado*), datos del proveedor, botón directo a **WhatsApp / Llamar** y pantalla de calificación al cerrar.
@@ -109,7 +109,7 @@ auxilio-vial-tachira/
 6. **Servicio Activo Proveedor:** datos del cliente, botón **"Abrir en Google Maps / Waze"**, botón **WhatsApp** y botones para avanzar estado (*En camino → En sitio → Completado*).
 
 **Panel Admin Web (Next.js — 1 pantalla principal):**
-- Lista de proveedores con estado `pending` para revisar sus datos y aprobar/rechazar con un clic, más vista básica de solicitudes activas.
+- Buscar al aspirante por correo confirmado, validar la entrevista y la prueba presencial, autorizar servicios y vehículos, generar y anular invitaciones. La vista de solicitudes activas queda para una fase posterior.
 
 ---
 

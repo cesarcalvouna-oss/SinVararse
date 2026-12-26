@@ -2,5 +2,8 @@
 .env.local
 node_modules/
 .expo/
+.next/
+next-env.d.ts
+*.tsbuildinfo
 dist/
 .DS_Store
