@@ -1,0 +1,16 @@
+export const color = {
+  canvas: '#090B10',
+  elevated: '#0E131F',
+  card: '#121A2C',
+  field: '#18233A',
+  border: '#24324F',
+  gold: '#F59E0B',
+  goldDeep: '#D97706',
+  goldSoft: '#FCD34D',
+  ink: '#090B10',
+  text: '#F8FAFC',
+  secondary: '#CBD5E1',
+  muted: '#94A3B8',
+  success: '#10B981',
+  danger: '#EF4444',
+} as const;

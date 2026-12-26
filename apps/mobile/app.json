@@ -3,6 +3,16 @@
     "name": "SinVararse",
     "slug": "sinvararse",
     "scheme": "sinvararse",
+    "userInterfaceStyle": "dark",
+    "backgroundColor": "#090B10",
+    "splash": {
+      "backgroundColor": "#090B10"
+    },
+    "android": {
+      "adaptiveIcon": {
+        "backgroundColor": "#090B10"
+      }
+    },
     "plugins": ["expo-router"]
   }
 }

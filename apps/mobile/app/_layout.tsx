@@ -1,10 +1,24 @@
 import type { Session } from '@supabase/supabase-js';
-import { Stack } from 'expo-router';
+import { DarkTheme, Stack, ThemeProvider } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, AppState, StyleSheet, Text, View } from 'react-native';
 import { SessionContext } from '../src/lib/auth';
 import { supabase } from '../src/lib/supabase';
+import { color } from '../src/lib/theme';
+
+const navigationTheme = {
+  ...DarkTheme,
+  colors: {
+    ...DarkTheme.colors,
+    primary: color.gold,
+    background: color.canvas,
+    card: color.card,
+    text: color.text,
+    border: color.border,
+    notification: color.danger,
+  },
+};
 
 export default function RootLayout() {
   const [session, setSession] = useState<Session | null | undefined>(undefined);
@@ -33,9 +47,9 @@ export default function RootLayout() {
   if (!supabase || session === undefined) {
     return (
       <View style={styles.center}>
-        <StatusBar style="dark" />
+        <StatusBar style="light" />
         {supabase ? (
-          <ActivityIndicator accessibilityLabel="Cargando sesión" />
+          <ActivityIndicator accessibilityLabel="Cargando sesión" color={color.gold} />
         ) : (
           <Text style={styles.message}>
             Configura EXPO_PUBLIC_SUPABASE_URL y EXPO_PUBLIC_SUPABASE_ANON_KEY en el
@@ -49,19 +63,28 @@ export default function RootLayout() {
 
   return (
     <SessionContext.Provider value={session}>
-      <StatusBar style="dark" />
-      <Stack>
-        <Stack.Screen name="index" options={{ headerShown: false }} />
-        <Stack.Protected guard={!session}>
-          <Stack.Screen name="(auth)/login" options={{ title: 'SinVararse' }} />
-        </Stack.Protected>
-        <Stack.Protected guard={!!session}>
-          <Stack.Screen name="(app)/home" options={{ title: 'Inicio' }} />
-          <Stack.Screen name="(app)/client/request" options={{ title: 'Pedir auxilio' }} />
-          <Stack.Screen name="(app)/client/tracking/[id]" options={{ title: 'Seguimiento' }} />
-          <Stack.Screen name="(app)/provider/active/[id]" options={{ title: 'Servicio Activo' }} />
-        </Stack.Protected>
-      </Stack>
+      <StatusBar style="light" />
+      <ThemeProvider value={navigationTheme}>
+        <Stack
+          screenOptions={{
+            headerStyle: { backgroundColor: color.canvas },
+            headerTintColor: color.gold,
+            headerShadowVisible: false,
+            contentStyle: { backgroundColor: color.canvas },
+          }}
+        >
+          <Stack.Screen name="index" options={{ headerShown: false }} />
+          <Stack.Protected guard={!session}>
+            <Stack.Screen name="(auth)/login" options={{ title: 'SinVararse' }} />
+          </Stack.Protected>
+          <Stack.Protected guard={!!session}>
+            <Stack.Screen name="(app)/home" options={{ title: 'Inicio' }} />
+            <Stack.Screen name="(app)/client/request" options={{ title: 'Pedir auxilio' }} />
+            <Stack.Screen name="(app)/client/tracking/[id]" options={{ title: 'Seguimiento' }} />
+            <Stack.Screen name="(app)/provider/active/[id]" options={{ title: 'Servicio Activo' }} />
+          </Stack.Protected>
+        </Stack>
+      </ThemeProvider>
     </SessionContext.Provider>
   );
 }
@@ -71,8 +94,8 @@ const styles = StyleSheet.create({
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
-    backgroundColor: '#fff',
+    backgroundColor: color.canvas,
     padding: 24,
   },
-  message: { textAlign: 'center', color: '#142238', fontSize: 16 },
+  message: { textAlign: 'center', color: color.secondary, fontSize: 16 },
 });

@@ -2,9 +2,11 @@ import type { RealtimeChannel } from '@supabase/supabase-js';
 import * as Location from 'expo-location';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useRef, useState, type ReactNode } from 'react';
-import { ActivityIndicator, Button, RefreshControl, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
+import { ActivityIndicator, RefreshControl, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 import { supabase } from '../lib/supabase';
+import { color } from '../lib/theme';
 import { serviceLabels, statusLabels, vehicleLabels, type ServiceRequest } from '../lib/types';
+import { ActionButton } from './ActionButton';
 
 type ProviderProfile = {
   verification_status: 'pending' | 'approved' | 'rejected';
@@ -206,28 +208,39 @@ export function ProviderHome({ userId, signOutControls }: { userId: string; sign
   return (
     <ScrollView
       contentContainerStyle={styles.container}
-      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void refresh()} />}
+      refreshControl={(
+        <RefreshControl
+          refreshing={refreshing}
+          onRefresh={() => void refresh()}
+          colors={[color.gold]}
+          tintColor={color.gold}
+          progressBackgroundColor={color.card}
+        />
+      )}
     >
       <Text style={styles.title}>Panel Proveedor</Text>
-      {!profile && !loadError && <ActivityIndicator accessibilityLabel="Cargando perfil de proveedor" />}
+      {!profile && !loadError && <ActivityIndicator accessibilityLabel="Cargando perfil de proveedor" color={color.gold} />}
       {profile && <Text style={styles.text}>{profile.city}</Text>}
       {profile?.verification_status === 'pending' && (
         <View style={styles.card}>
-          <Text style={styles.heading}>Tu cuenta está en revisión</Text>
+          <Text style={styles.highlight}>Tu cuenta está en revisión</Text>
           <Text style={styles.text}>Cuando la aprueben, podrás ponerte en línea y ver las solicitudes abiertas.</Text>
         </View>
       )}
       {profile?.verification_status === 'rejected' && (
         <View style={styles.card}>
-          <Text style={styles.heading}>Tu cuenta no fue aprobada</Text>
+          <Text style={styles.rejected}>Tu cuenta no fue aprobada</Text>
           <Text style={styles.text}>No puedes ponerte en línea. Consulta con el equipo de SinVararse.</Text>
         </View>
       )}
       {approved && (
         <View style={[styles.card, styles.availability]}>
-          <Text style={styles.heading}>{online ? 'En línea' : 'Desconectado'}</Text>
+          <Text style={[styles.heading, online && styles.online]}>{online ? 'En línea' : 'Desconectado'}</Text>
           <Switch
             accessibilityLabel="Disponibilidad del proveedor"
+            trackColor={{ false: color.border, true: color.gold }}
+            thumbColor={online ? color.ink : color.muted}
+            ios_backgroundColor={color.border}
             value={online}
             disabled={changingOnline || acceptingId !== null}
             onValueChange={(value) => { void setAvailability(value); }}
@@ -238,9 +251,9 @@ export function ProviderHome({ userId, signOutControls }: { userId: string; sign
       {actionError && <Text accessibilityLiveRegion="polite" style={styles.error}>{actionError}</Text>}
       {approved && assigned.map((request) => (
         <View key={request.id} style={[styles.card, styles.assigned]}>
-          <Text style={styles.heading}>Servicio activo · {statusLabels[request.status]}</Text>
+          <Text style={styles.highlight}>Servicio activo · {statusLabels[request.status]}</Text>
           <Text style={styles.text}>{serviceLabels[request.service_type]} · {request.pickup_reference}</Text>
-          <Button title="Abrir Servicio Activo" onPress={() => openActive(request.id)} />
+          <ActionButton variant="primary" title="Abrir Servicio Activo" onPress={() => openActive(request.id)} />
         </View>
       ))}
       {online && profile && (
@@ -257,7 +270,8 @@ export function ProviderHome({ userId, signOutControls }: { userId: string; sign
               <Text style={styles.heading}>{serviceLabels[request.service_type]} · {vehicleLabels[request.vehicle_type]}</Text>
               <Text style={styles.text}>{request.pickup_reference}</Text>
               <Text style={styles.text}>{request.description}</Text>
-              <Button
+              <ActionButton
+                variant="primary"
                 title={acceptingId === request.id ? 'Aceptando…' : 'Aceptar servicio'}
                 disabled={acceptingId !== null || changingOnline}
                 onPress={() => { void accept(request.id); }}
@@ -272,12 +286,15 @@ export function ProviderHome({ userId, signOutControls }: { userId: string; sign
 }
 
 const styles = StyleSheet.create({
-  container: { flexGrow: 1, padding: 20, gap: 12, backgroundColor: '#fff' },
-  title: { color: '#142238', fontSize: 24, fontWeight: '700' },
-  heading: { color: '#142238', fontSize: 18, fontWeight: '700' },
-  text: { color: '#142238', fontSize: 16 },
-  error: { color: '#9d2121', fontSize: 16 },
-  card: { gap: 8, borderWidth: 1, borderColor: '#758398', borderRadius: 8, padding: 12 },
+  container: { flexGrow: 1, padding: 20, gap: 12, backgroundColor: color.canvas },
+  title: { color: color.text, fontSize: 28, fontWeight: '700' },
+  heading: { color: color.text, fontSize: 18, fontWeight: '700' },
+  highlight: { color: color.goldSoft, fontSize: 18, fontWeight: '700' },
+  rejected: { color: color.danger, fontSize: 18, fontWeight: '700' },
+  text: { color: color.secondary, fontSize: 16 },
+  error: { color: color.danger, fontSize: 16 },
+  card: { gap: 10, borderWidth: 1, borderColor: color.border, backgroundColor: color.card, borderRadius: 14, padding: 16 },
+  online: { color: color.success },
   availability: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  assigned: { backgroundColor: '#e8f1fb' },
+  assigned: { borderColor: color.goldDeep, backgroundColor: color.elevated },
 });

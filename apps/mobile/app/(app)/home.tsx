@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react';
-import { Button, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
+import { ActionButton } from '../../src/components/ActionButton';
 import { ClientHome } from '../../src/components/ClientHome';
 import { ProviderHome } from '../../src/components/ProviderHome';
 import { useSession } from '../../src/lib/auth';
 import { supabase } from '../../src/lib/supabase';
+import { color } from '../../src/lib/theme';
 import { roleLabels, type Profile } from '../../src/lib/types';
 
 export default function HomeScreen() {
@@ -52,12 +54,11 @@ export default function HomeScreen() {
   const signOutControls = (
     <View style={styles.signOut}>
       {signOutError && (
-        <Text accessibilityLiveRegion="polite" style={styles.label}>
+        <Text accessibilityLiveRegion="polite" style={styles.error}>
           No pudimos cerrar la sesión. Inténtalo de nuevo.
         </Text>
       )}
-      <Button
-        color="#175caa"
+      <ActionButton
         disabled={signingOut}
         onPress={() => void signOut()}
         title={signingOut ? 'Cerrando sesión…' : 'Cerrar sesión'}
@@ -74,19 +75,24 @@ export default function HomeScreen() {
 
   return (
     <View style={styles.container}>
-      <Text style={styles.title}>{profile?.full_name ? `Hola, ${profile.full_name}` : 'Bienvenido a SinVararse'}</Text>
-      <Text style={styles.label}>Correo: {user?.email ?? 'No disponible'}</Text>
-      {profile === undefined && <Text style={styles.label}>Cargando perfil…</Text>}
-      {profile === null && <Text style={styles.label}>No se pudo cargar el perfil.</Text>}
-      {profile && <Text style={styles.label}>Rol: {roleLabels[profile.role]}</Text>}
+      <View style={styles.card}>
+        <Text style={styles.title}>{profile?.full_name ? `Hola, ${profile.full_name}` : 'Bienvenido a SinVararse'}</Text>
+        <Text style={styles.label}>Correo: {user?.email ?? 'No disponible'}</Text>
+        {profile === undefined && <Text style={styles.label}>Cargando perfil…</Text>}
+        {profile === null && <Text style={styles.error}>No se pudo cargar el perfil.</Text>}
+        {profile && <Text style={styles.role}>Rol: {roleLabels[profile.role]}</Text>}
+      </View>
       {signOutControls}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, padding: 24, gap: 16, backgroundColor: '#fff' },
-  title: { fontSize: 28, fontWeight: '700', color: '#142238' },
-  label: { fontSize: 16, color: '#142238' },
+  container: { flex: 1, padding: 24, gap: 16, backgroundColor: color.canvas },
+  card: { padding: 18, gap: 10, backgroundColor: color.card, borderRadius: 16, borderWidth: 1, borderColor: color.border },
+  title: { fontSize: 28, fontWeight: '700', color: color.text },
+  label: { fontSize: 16, color: color.secondary },
+  role: { fontSize: 16, color: color.goldSoft, fontWeight: '600' },
+  error: { fontSize: 16, color: color.danger },
   signOut: { gap: 8 },
 });

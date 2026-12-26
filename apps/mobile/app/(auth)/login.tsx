@@ -1,7 +1,9 @@
 import type { AuthError } from '@supabase/supabase-js';
 import { useState } from 'react';
-import { Button, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActionButton } from '../../src/components/ActionButton';
 import { supabase } from '../../src/lib/supabase';
+import { color } from '../../src/lib/theme';
 
 type Role = 'client' | 'provider';
 type Feedback = { kind: 'error' | 'info'; message: string };
@@ -88,7 +90,10 @@ export default function LoginScreen() {
 
   return (
     <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
-      <Text style={styles.title}>{isRegistration ? 'Registrarse' : 'Iniciar sesión'}</Text>
+      <View style={styles.hero}>
+        <Text style={styles.kicker}>ASISTENCIA VIAL · TÁCHIRA</Text>
+        <Text style={styles.title}>{isRegistration ? 'Registrarse' : 'Iniciar sesión'}</Text>
+      </View>
 
       {isRegistration && (
         <>
@@ -97,7 +102,9 @@ export default function LoginScreen() {
             accessibilityLabel="Nombre completo"
             autoComplete="name"
             editable={!submitting}
+            keyboardAppearance="dark"
             onChangeText={setFullName}
+            selectionColor={color.goldSoft}
             style={styles.input}
             value={fullName}
           />
@@ -106,10 +113,12 @@ export default function LoginScreen() {
             accessibilityLabel="Teléfono WhatsApp"
             autoComplete="tel"
             editable={!submitting}
+            keyboardAppearance="dark"
             keyboardType="phone-pad"
             onChangeText={setPhone}
             placeholder="+58414…"
-            placeholderTextColor="#59687a"
+            placeholderTextColor={color.muted}
+            selectionColor={color.goldSoft}
             style={styles.input}
             value={phone}
           />
@@ -139,8 +148,10 @@ export default function LoginScreen() {
         autoCapitalize="none"
         autoComplete="email"
         editable={!submitting}
+        keyboardAppearance="dark"
         keyboardType="email-address"
         onChangeText={setEmail}
+        selectionColor={color.goldSoft}
         style={styles.input}
         value={email}
       />
@@ -150,19 +161,21 @@ export default function LoginScreen() {
         autoCapitalize="none"
         autoComplete={isRegistration ? 'new-password' : 'current-password'}
         editable={!submitting}
+        keyboardAppearance="dark"
         onChangeText={setPassword}
         secureTextEntry
+        selectionColor={color.goldSoft}
         style={styles.input}
         value={password}
       />
 
       {feedback && (
-        <Text accessibilityLiveRegion="polite" style={feedback.kind === 'error' ? styles.error : styles.label}>
+        <Text accessibilityLiveRegion="polite" style={[styles.feedback, feedback.kind === 'error' && styles.error]}>
           {feedback.message}
         </Text>
       )}
-      <Button
-        color="#175caa"
+      <ActionButton
+        variant="primary"
         disabled={submitting}
         title={submitting ? 'Un momento…' : isRegistration ? 'Crear cuenta' : 'Iniciar sesión'}
         onPress={() => void submit()}
@@ -185,23 +198,30 @@ export default function LoginScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { flexGrow: 1, padding: 24, gap: 12, backgroundColor: '#fff' },
-  title: { fontSize: 30, fontWeight: '700', color: '#142238', marginBottom: 8 },
-  label: { fontSize: 16, color: '#142238' },
+  container: { flexGrow: 1, padding: 24, gap: 12, backgroundColor: color.canvas },
+  hero: {
+    gap: 8, padding: 20, marginBottom: 10, borderRadius: 16, borderWidth: 1,
+    borderColor: color.border, backgroundColor: color.elevated,
+  },
+  kicker: { fontSize: 12, fontWeight: '700', letterSpacing: 1.4, color: color.goldSoft },
+  title: { fontSize: 32, fontWeight: '700', color: color.text },
+  label: { fontSize: 16, color: color.secondary },
   input: {
     minHeight: 48,
     borderWidth: 1,
-    borderColor: '#758398',
-    borderRadius: 8,
+    borderColor: color.border,
+    backgroundColor: color.field,
+    borderRadius: 12,
     paddingHorizontal: 12,
     fontSize: 16,
-    color: '#142238',
+    color: color.text,
   },
   roles: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  role: { borderWidth: 1, borderColor: '#758398', borderRadius: 8, padding: 12 },
-  activeRole: { backgroundColor: '#175caa', borderColor: '#175caa' },
-  activeRoleText: { color: '#fff', fontWeight: '600' },
-  error: { color: '#9d2121', fontSize: 16 },
+  role: { borderWidth: 1, borderColor: color.border, backgroundColor: color.field, borderRadius: 12, padding: 12 },
+  activeRole: { backgroundColor: color.gold, borderColor: color.gold },
+  activeRoleText: { color: color.ink, fontWeight: '700' },
+  feedback: { color: color.goldSoft, backgroundColor: color.elevated, fontSize: 16, padding: 12, borderRadius: 12 },
+  error: { color: color.danger },
   toggle: { paddingVertical: 14, alignItems: 'center' },
-  link: { color: '#175caa', fontSize: 16, fontWeight: '600' },
+  link: { color: color.goldSoft, fontSize: 16, fontWeight: '600', textAlign: 'center' },
 });

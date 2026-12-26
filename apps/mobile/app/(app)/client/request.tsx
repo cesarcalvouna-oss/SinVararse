@@ -2,10 +2,12 @@ import { File } from 'expo-file-system';
 import * as ImagePicker from 'expo-image-picker';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useRef, useState } from 'react';
-import { Button, Image, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Image, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActionButton } from '../../../src/components/ActionButton';
 import { useSession } from '../../../src/lib/auth';
 import { readCoordinates } from '../../../src/lib/externalLinks';
 import { supabase } from '../../../src/lib/supabase';
+import { color } from '../../../src/lib/theme';
 import { serviceLabels, vehicleLabels, type ServiceRequest, type ServiceType, type VehicleType } from '../../../src/lib/types';
 
 const maxPhotoBytes = 5 * 1024 * 1024;
@@ -128,7 +130,7 @@ export default function RequestScreen() {
     return (
       <View style={styles.container}>
         <Text style={styles.label}>No encontramos un punto válido. Vuelve al mapa y elige tu ubicación.</Text>
-        <Button title="Volver al mapa" onPress={() => router.replace('/(app)/home')} />
+        <ActionButton title="Volver al mapa" onPress={() => router.replace('/(app)/home')} />
       </View>
     );
   }
@@ -141,8 +143,10 @@ export default function RequestScreen() {
       <TextInput
         accessibilityLabel="Referencia de dirección"
         editable={!busy}
+        keyboardAppearance="dark"
         maxLength={160}
         onChangeText={setReference}
+        selectionColor={color.goldSoft}
         style={styles.input}
         value={reference}
       />
@@ -150,17 +154,19 @@ export default function RequestScreen() {
       <TextInput
         accessibilityLabel="Descripción breve"
         editable={!busy}
+        keyboardAppearance="dark"
         maxLength={300}
         multiline
         onChangeText={setDescription}
+        selectionColor={color.goldSoft}
         style={[styles.input, styles.description]}
         value={description}
       />
       <Text style={styles.label}>Foto opcional (máximo 5 MB)</Text>
       {photo && <Image accessibilityLabel="Foto seleccionada" source={{ uri: photo.uri }} style={styles.photo} />}
-      <Button title={photo ? 'Cambiar foto' : 'Añadir foto'} disabled={busy} onPress={() => void choosePhoto()} />
+      <ActionButton title={photo ? 'Cambiar foto' : 'Añadir foto'} disabled={busy} onPress={() => void choosePhoto()} />
       {photo && (
-        <Button title="Quitar foto" disabled={busy} onPress={() => {
+        <ActionButton title="Quitar foto" disabled={busy} onPress={() => {
           setPhoto(null);
           setPhotoPath(null);
           setPhotoFailed(false);
@@ -168,13 +174,13 @@ export default function RequestScreen() {
         }} />
       )}
       {message && <Text accessibilityLiveRegion="polite" style={styles.error}>{message}</Text>}
-      <Button
-        color="#175caa"
+      <ActionButton
+        variant="primary"
         title={busy ? 'Un momento…' : photoFailed ? 'Reintentar con foto' : 'Enviar solicitud'}
         disabled={busy}
         onPress={() => void submit(true)}
       />
-      {photoFailed && <Button title="Enviar sin foto" disabled={busy} onPress={() => void submit(false)} />}
+      {photoFailed && <ActionButton title="Enviar sin foto" disabled={busy} onPress={() => void submit(false)} />}
     </ScrollView>
   );
 }
@@ -208,15 +214,18 @@ function ChoiceGroup<T extends string>({ label, labels, value, onSelect, disable
 }
 
 const styles = StyleSheet.create({
-  container: { flexGrow: 1, padding: 20, gap: 12, backgroundColor: '#fff' },
-  label: { fontSize: 16, color: '#142238' },
+  container: { flexGrow: 1, padding: 20, gap: 12, backgroundColor: color.canvas },
+  label: { fontSize: 16, color: color.secondary },
   group: { gap: 8 },
   choices: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  option: { borderWidth: 1, borderColor: '#758398', borderRadius: 8, padding: 12 },
-  selected: { backgroundColor: '#175caa', borderColor: '#175caa' },
-  selectedLabel: { color: '#fff', fontWeight: '600' },
-  input: { minHeight: 48, borderWidth: 1, borderColor: '#758398', borderRadius: 8, padding: 12, color: '#142238' },
+  option: { borderWidth: 1, borderColor: color.border, backgroundColor: color.field, borderRadius: 12, padding: 12 },
+  selected: { backgroundColor: color.gold, borderColor: color.gold },
+  selectedLabel: { color: color.ink, fontWeight: '700' },
+  input: {
+    minHeight: 48, borderWidth: 1, borderColor: color.border, backgroundColor: color.field,
+    borderRadius: 12, padding: 12, color: color.text,
+  },
   description: { minHeight: 90, textAlignVertical: 'top' },
   photo: { width: 96, height: 96, borderRadius: 8 },
-  error: { fontSize: 16, color: '#9d2121' },
+  error: { fontSize: 16, color: color.danger },
 });

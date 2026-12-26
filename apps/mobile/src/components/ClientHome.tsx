@@ -1,11 +1,13 @@
 import * as Location from 'expo-location';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
-import { Alert, Button, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Alert, ScrollView, StyleSheet, Text, View } from 'react-native';
 import MapView, { Marker } from 'react-native-maps';
 import { openGoogleMaps, openWhatsApp, type Coordinates } from '../lib/externalLinks';
 import { supabase } from '../lib/supabase';
+import { color } from '../lib/theme';
 import { serviceLabels, statusLabels, type ServiceRequest } from '../lib/types';
+import { ActionButton } from './ActionButton';
 
 const sanCristobal = { latitude: 7.7669, longitude: -72.2250 };
 const mapZoom = { latitudeDelta: 0.018, longitudeDelta: 0.018 };
@@ -107,41 +109,46 @@ export function ClientHome({ userId, signOutControls }: { userId: string; signOu
 
   return (
     <ScrollView contentContainerStyle={styles.container}>
+      <Text style={styles.kicker}>PUNTO DE ENCUENTRO</Text>
       <Text style={styles.title}>¿Dónde necesitas auxilio?</Text>
       <Text style={styles.text}>{locationMessage}</Text>
-      <MapView
-        ref={map}
-        style={styles.map}
-        initialRegion={{ ...sanCristobal, ...mapZoom }}
-        onMapReady={() => setMapReady(true)}
-        onPress={(event) => movePin(event.nativeEvent.coordinate)}
-      >
-        <Marker
-          coordinate={pin}
-          title="Punto de auxilio"
-          draggable
-          onDragEnd={(event) => movePin(event.nativeEvent.coordinate)}
-        />
-      </MapView>
-      <Button title="Abrir o compartir ubicación" onPress={showMapOptions} />
-      <Button
-        color="#175caa"
+      <View style={styles.mapFrame}>
+        <MapView
+          ref={map}
+          style={styles.map}
+          userInterfaceStyle="dark"
+          initialRegion={{ ...sanCristobal, ...mapZoom }}
+          onMapReady={() => setMapReady(true)}
+          onPress={(event) => movePin(event.nativeEvent.coordinate)}
+        >
+          <Marker
+            coordinate={pin}
+            title="Punto de auxilio"
+            pinColor={color.gold}
+            draggable
+            onDragEnd={(event) => movePin(event.nativeEvent.coordinate)}
+          />
+        </MapView>
+      </View>
+      <ActionButton title="Abrir o compartir ubicación" onPress={showMapOptions} />
+      <ActionButton
+        variant="primary"
         title="Pedir Auxilio"
         onPress={() => router.push({
           pathname: '/(app)/client/request',
           params: { lat: String(pin.latitude), lng: String(pin.longitude) },
         })}
       />
-      {requestsError && <Text style={styles.text}>No pudimos cargar todas tus solicitudes.</Text>}
+      {requestsError && <Text style={styles.error}>No pudimos cargar todas tus solicitudes.</Text>}
       {requests.map((request) => (
         <View key={request.id} style={styles.banner}>
-          <Text style={styles.text}>
+          <Text style={styles.status}>
             {serviceLabels[request.service_type]}: {statusLabels[request.status]}
           </Text>
-          <Button title="Ver solicitud activa" onPress={() => openTracking(request.id)} />
+          <ActionButton title="Ver solicitud activa" onPress={() => openTracking(request.id)} />
         </View>
       ))}
-      {completed && <Button title="Ver último servicio completado" onPress={() => openTracking(completed.id)} />}
+      {completed && <ActionButton title="Ver último servicio completado" onPress={() => openTracking(completed.id)} />}
       {signOutControls}
     </ScrollView>
   );
@@ -152,9 +159,13 @@ function showLinkError() {
 }
 
 const styles = StyleSheet.create({
-  container: { padding: 20, gap: 12, backgroundColor: '#fff', flexGrow: 1 },
-  title: { color: '#142238', fontSize: 24, fontWeight: '700' },
-  text: { color: '#142238', fontSize: 16 },
+  container: { padding: 20, gap: 12, backgroundColor: color.canvas, flexGrow: 1 },
+  kicker: { color: color.goldSoft, fontSize: 12, fontWeight: '700', letterSpacing: 1.4 },
+  title: { color: color.text, fontSize: 28, fontWeight: '700' },
+  text: { color: color.secondary, fontSize: 16 },
+  error: { color: color.danger, fontSize: 16 },
+  status: { color: color.goldSoft, fontSize: 16, fontWeight: '600' },
+  mapFrame: { borderWidth: 1, borderColor: color.border, borderRadius: 16, overflow: 'hidden', backgroundColor: color.elevated },
   map: { height: 300, width: '100%' },
-  banner: { padding: 12, backgroundColor: '#e8f1fb', gap: 8 },
+  banner: { padding: 14, backgroundColor: color.elevated, borderRadius: 14, borderWidth: 1, borderColor: color.border, gap: 8 },
 });

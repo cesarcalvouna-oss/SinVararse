@@ -1,9 +1,11 @@
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useId, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, Button, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Alert, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActionButton } from '../../../../src/components/ActionButton';
 import { useSession } from '../../../../src/lib/auth';
 import { openGoogleMaps, openWaze, openWhatsApp } from '../../../../src/lib/externalLinks';
 import { supabase } from '../../../../src/lib/supabase';
+import { color } from '../../../../src/lib/theme';
 import { serviceLabels, statusLabels, vehicleLabels, type Profile, type RequestStatus, type ServiceRequest } from '../../../../src/lib/types';
 
 type ClientContact = Pick<Profile, 'full_name' | 'phone_whatsapp'>;
@@ -124,11 +126,11 @@ function ActiveService({ id, providerId }: { id: string; providerId: string }) {
 
   return (
     <ScrollView contentContainerStyle={styles.container}>
-      {request === undefined && !loadError && <ActivityIndicator accessibilityLabel="Cargando servicio" />}
+      {request === undefined && !loadError && <ActivityIndicator accessibilityLabel="Cargando servicio" color={color.gold} />}
       {request === null && !loadError && <Text style={styles.text}>No encontramos un servicio asignado a tu cuenta.</Text>}
       {loadError && <Text accessibilityLiveRegion="polite" style={styles.error}>{loadError}</Text>}
       {actionError && <Text accessibilityLiveRegion="polite" style={styles.error}>{actionError}</Text>}
-      {(loadError || contactError) && <Button title="Actualizar servicio" onPress={() => { void load(); }} />}
+      {(loadError || contactError) && <ActionButton title="Actualizar servicio" onPress={() => { void load(); }} />}
       {request && point && (
         <>
           <Text style={styles.title}>{statusLabels[request.status]}</Text>
@@ -141,10 +143,10 @@ function ActiveService({ id, providerId }: { id: string; providerId: string }) {
           </View>
           {next && (
             <>
-              <Button title="Abrir en Google Maps" onPress={() => { void openGoogleMaps(point).catch(showLinkError); }} />
-              <Button title="Abrir en Waze" onPress={() => { void openWaze(point).catch(showLinkError); }} />
+              <ActionButton title="Abrir en Google Maps" onPress={() => { void openGoogleMaps(point).catch(showLinkError); }} />
+              <ActionButton title="Abrir en Waze" onPress={() => { void openWaze(point).catch(showLinkError); }} />
               {phone ? (
-                <Button title="WhatsApp" onPress={() => {
+                <ActionButton title="WhatsApp" onPress={() => {
                   void openWhatsApp(point, phone, 'Hola, soy tu proveedor de auxilio. Este es el punto de encuentro:').catch(showLinkError);
                 }} />
               ) : contactError ? (
@@ -155,18 +157,18 @@ function ActiveService({ id, providerId }: { id: string; providerId: string }) {
               {availability && !canAdvance && (
                 <Text style={styles.text}>Debes tener la cuenta aprobada y estar en línea para cambiar el estado.</Text>
               )}
-              <Button
-                color="#175caa"
+              <ActionButton
+                variant="primary"
                 title={saving ? 'Actualizando…' : statusLabels[next]}
                 disabled={saving || !canAdvance}
                 onPress={() => { void advance(); }}
               />
             </>
           )}
-          {request.status === 'completed' && <Text style={styles.heading}>Servicio completado correctamente.</Text>}
+          {request.status === 'completed' && <Text style={styles.success}>Servicio completado correctamente.</Text>}
         </>
       )}
-      <Button title="Volver al Panel Proveedor" onPress={goToPanel} />
+      <ActionButton title="Volver al Panel Proveedor" onPress={goToPanel} />
     </ScrollView>
   );
 }
@@ -176,10 +178,11 @@ function showLinkError() {
 }
 
 const styles = StyleSheet.create({
-  container: { flexGrow: 1, backgroundColor: '#fff', padding: 20, gap: 12 },
-  title: { color: '#142238', fontSize: 24, fontWeight: '700' },
-  heading: { color: '#142238', fontSize: 18, fontWeight: '700' },
-  text: { color: '#142238', fontSize: 16 },
-  error: { color: '#9d2121', fontSize: 16 },
-  card: { gap: 8, borderWidth: 1, borderColor: '#758398', borderRadius: 8, padding: 12 },
+  container: { flexGrow: 1, backgroundColor: color.canvas, padding: 20, gap: 12 },
+  title: { color: color.goldSoft, fontSize: 28, fontWeight: '700' },
+  heading: { color: color.text, fontSize: 18, fontWeight: '700' },
+  text: { color: color.secondary, fontSize: 16 },
+  error: { color: color.danger, fontSize: 16 },
+  success: { color: color.success, fontSize: 18, fontWeight: '700' },
+  card: { gap: 10, borderWidth: 1, borderColor: color.border, backgroundColor: color.card, borderRadius: 14, padding: 16 },
 });

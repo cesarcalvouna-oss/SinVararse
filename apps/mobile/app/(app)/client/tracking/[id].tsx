@@ -1,9 +1,11 @@
 import { useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, Alert, AppState, Button, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Alert, AppState, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActionButton } from '../../../../src/components/ActionButton';
 import { useSession } from '../../../../src/lib/auth';
 import { callPhone, openWhatsApp } from '../../../../src/lib/externalLinks';
 import { supabase } from '../../../../src/lib/supabase';
+import { color } from '../../../../src/lib/theme';
 import { serviceLabels, statusLabels, type Profile, type RequestStatus, type Review, type ServiceRequest } from '../../../../src/lib/types';
 
 const steps: RequestStatus[] = ['open', 'accepted', 'on_the_way', 'arrived', 'completed'];
@@ -70,11 +72,11 @@ function RequestTracking({ id, clientId }: { id: string; clientId: string }) {
   const currentStep = request ? steps.indexOf(request.status) : -1;
   return (
     <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
-      {request === undefined && !error && <ActivityIndicator accessibilityLabel="Cargando solicitud" />}
+      {request === undefined && !error && <ActivityIndicator accessibilityLabel="Cargando solicitud" color={color.gold} />}
       {request === null && !error && <Text style={styles.text}>No encontramos esta solicitud.</Text>}
       {error && <Text style={styles.error}>No pudimos actualizar la solicitud.</Text>}
       {offline && <Text style={styles.error}>Se perdió la conexión en tiempo real. Puedes actualizar manualmente.</Text>}
-      {(error || offline) && <Button title="Actualizar seguimiento" onPress={() => setRevision((n) => n + 1)} />}
+      {(error || offline) && <ActionButton title="Actualizar seguimiento" onPress={() => setRevision((n) => n + 1)} />}
       {request && (
         <>
           <Text style={styles.title}>{serviceLabels[request.service_type]} · {statusLabels[request.status]}</Text>
@@ -84,7 +86,7 @@ function RequestTracking({ id, clientId }: { id: string; clientId: string }) {
           ) : (
             <View style={styles.card}>
               {steps.map((status, index) => (
-                <Text key={status} style={index === currentStep ? styles.currentStep : styles.text}>
+                <Text key={status} style={[styles.step, index < currentStep && styles.doneStep, index === currentStep && styles.currentStep]}>
                   {index < currentStep ? '✓ ' : index === currentStep ? '● ' : '○ '}{statusLabels[status]}
                 </Text>
               ))}
@@ -131,12 +133,12 @@ function ContactCard({ request }: { request: ServiceRequest }) {
       <Text style={styles.heading}>Proveedor asignado</Text>
       {contact === undefined && !loadError && <Text style={styles.text}>Cargando contacto…</Text>}
       {contact?.full_name && <Text style={styles.text}>{contact.full_name}</Text>}
-      {loadError && <Button title="Reintentar cargar contacto" onPress={() => setReload((n) => n + 1)} />}
+      {loadError && <ActionButton title="Reintentar cargar contacto" onPress={() => setReload((n) => n + 1)} />}
       {contact !== undefined && !phone && !loadError && <Text style={styles.text}>No hay teléfono disponible.</Text>}
       {phone && (
         <>
-          <Button title="WhatsApp" onPress={() => void openWhatsApp(point, phone).catch(showContactError)} />
-          <Button title="Llamar" onPress={() => void callPhone(phone).catch(showContactError)} />
+          <ActionButton title="WhatsApp" onPress={() => void openWhatsApp(point, phone).catch(showContactError)} />
+          <ActionButton title="Llamar" onPress={() => void callPhone(phone).catch(showContactError)} />
         </>
       )}
     </View>
@@ -199,10 +201,10 @@ function ReviewCard({ request, providerId }: { request: ServiceRequest; provider
   return (
     <View style={styles.card}>
       <Text style={styles.heading}>Califica el servicio</Text>
-      {receipt === true && <Text style={styles.text}>Tu calificación ya se registró. ¡Gracias!</Text>}
-      {receipt === undefined && !error && <ActivityIndicator accessibilityLabel="Comprobando calificación" />}
+      {receipt === true && <Text style={styles.doneStep}>Tu calificación ya se registró. ¡Gracias!</Text>}
+      {receipt === undefined && !error && <ActivityIndicator accessibilityLabel="Comprobando calificación" color={color.gold} />}
       {error && <Text accessibilityLiveRegion="polite" style={styles.error}>{error}</Text>}
-      {receipt === undefined && error && <Button title="Reintentar" onPress={() => setRetry((n) => n + 1)} />}
+      {receipt === undefined && error && <ActionButton title="Reintentar" onPress={() => setRetry((n) => n + 1)} />}
       {receipt === false && (
         <>
           <View style={styles.stars} accessibilityRole="radiogroup" accessibilityLabel="Estrellas">
@@ -216,21 +218,24 @@ function ReviewCard({ request, providerId }: { request: ServiceRequest; provider
                 onPress={() => setRating(value)}
                 style={styles.starButton}
               >
-                <Text style={styles.star}>{value <= rating ? '★' : '☆'}</Text>
+                <Text style={[styles.star, value <= rating && styles.selectedStar]}>{value <= rating ? '★' : '☆'}</Text>
               </Pressable>
             ))}
           </View>
           <TextInput
             accessibilityLabel="Comentario opcional"
             editable={!saving}
+            keyboardAppearance="dark"
             maxLength={300}
             multiline
             onChangeText={setComment}
             placeholder="Comentario opcional"
+            placeholderTextColor={color.muted}
+            selectionColor={color.goldSoft}
             style={styles.input}
             value={comment}
           />
-          <Button title={saving ? 'Enviando…' : 'Enviar calificación'} disabled={saving} onPress={() => void submit()} />
+          <ActionButton variant="primary" title={saving ? 'Enviando…' : 'Enviar calificación'} disabled={saving} onPress={() => void submit()} />
         </>
       )}
     </View>
@@ -238,15 +243,21 @@ function ReviewCard({ request, providerId }: { request: ServiceRequest; provider
 }
 
 const styles = StyleSheet.create({
-  container: { flexGrow: 1, backgroundColor: '#fff', padding: 20, gap: 12 },
-  card: { borderWidth: 1, borderColor: '#758398', borderRadius: 8, padding: 12, gap: 8 },
-  title: { color: '#142238', fontSize: 24, fontWeight: '700' },
-  heading: { color: '#142238', fontSize: 18, fontWeight: '700' },
-  text: { color: '#142238', fontSize: 16 },
-  currentStep: { color: '#175caa', fontSize: 16, fontWeight: '700' },
-  error: { color: '#9d2121', fontSize: 16 },
+  container: { flexGrow: 1, backgroundColor: color.canvas, padding: 20, gap: 12 },
+  card: { borderWidth: 1, borderColor: color.border, backgroundColor: color.card, borderRadius: 14, padding: 16, gap: 10 },
+  title: { color: color.text, fontSize: 28, fontWeight: '700' },
+  heading: { color: color.text, fontSize: 18, fontWeight: '700' },
+  text: { color: color.secondary, fontSize: 16 },
+  step: { color: color.muted, fontSize: 16 },
+  doneStep: { color: color.success, fontSize: 16 },
+  currentStep: { color: color.goldSoft, fontWeight: '700' },
+  error: { color: color.danger, fontSize: 16 },
   stars: { flexDirection: 'row', flexWrap: 'wrap' },
   starButton: { padding: 6, minWidth: 44, minHeight: 44, alignItems: 'center' },
-  star: { color: '#175caa', fontSize: 30 },
-  input: { borderColor: '#758398', borderWidth: 1, borderRadius: 8, padding: 10, minHeight: 60, textAlignVertical: 'top' },
+  star: { color: color.muted, fontSize: 30 },
+  selectedStar: { color: color.gold },
+  input: {
+    borderColor: color.border, backgroundColor: color.field, color: color.text,
+    borderWidth: 1, borderRadius: 12, padding: 12, minHeight: 60, textAlignVertical: 'top',
+  },
 });
