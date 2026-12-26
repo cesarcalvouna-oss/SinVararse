@@ -113,6 +113,20 @@ create trigger on_auth_user_created
 after insert on auth.users
 for each row execute function public.handle_new_user();
 
+insert into public.profiles (id, full_name, phone_whatsapp, role)
+select
+  id,
+  nullif(btrim(raw_user_meta_data ->> 'full_name'), ''),
+  nullif(btrim(raw_user_meta_data ->> 'phone_whatsapp'), ''),
+  case when raw_user_meta_data ->> 'role' = 'provider'
+    then 'provider'::public.user_role else 'client'::public.user_role end
+from auth.users
+on conflict (id) do nothing;
+
+insert into public.provider_profiles (id)
+select id from public.profiles where role = 'provider'
+on conflict (id) do nothing;
+
 create function public.is_admin()
 returns boolean
 language sql
