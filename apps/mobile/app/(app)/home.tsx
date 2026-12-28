@@ -24,10 +24,13 @@ function AccountHome({ userId, email }: { userId: string; email?: string }) {
   const [tab, setTab] = useState<Tab>('Inicio');
   const [identity, setIdentity] = useState<Identity>('unavailable');
   const [revision, setRevision] = useState(0);
+  function refreshIdentity() {
+    setRevision(n => n + 1);
+  }
   function navigate(next: Tab) {
     setStarted(false);
     setTab(next);
-    if (next === 'Verificación') setRevision(n => n + 1);
+    if (next === 'Verificación') refreshIdentity();
   }
   useFocusEffect(useCallback(() => {
     let active = true;
@@ -123,10 +126,10 @@ function AccountHome({ userId, email }: { userId: string; email?: string }) {
     } else if (tab === 'Actividad') content = <Activity />;
     else if (tab === 'Pagos') content = <Payments />;
     else if (tab === 'Verificación') {
-      content = <Verification identity={identity} refresh={() => setRevision(n => n+1)} />;
+      content = <Verification identity={identity} refresh={refreshIdentity} />;
     } else if (profile.role === 'provider') {
       const { ProviderHome } = require('../../src/components/ProviderHome') as typeof import('../../src/components/ProviderHome');
-      content = <ProviderHome userId={userId} verify={verified ? undefined : verify} />;
+      content = <ProviderHome userId={userId} verify={verified ? undefined : verify} refreshIdentity={refreshIdentity} />;
     } else if (started) {
       const { ClientHome } = require('../../src/components/ClientHome') as typeof import('../../src/components/ClientHome');
       content = <ClientHome userId={userId} service={service} verify={verified ? undefined : verify} />;

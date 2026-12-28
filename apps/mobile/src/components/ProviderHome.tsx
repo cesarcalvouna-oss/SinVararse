@@ -36,7 +36,11 @@ function distanceOrder(request: RequestCard, latitude: number, longitude: number
     * Math.sin((request.pickup_lng - longitude) * toRadians / 2) ** 2;
 }
 
-export function ProviderHome({ userId, verify }: { userId: string; verify?: () => void }) {
+export function ProviderHome({ userId, verify, refreshIdentity }: {
+  userId: string;
+  verify?: () => void;
+  refreshIdentity: () => void;
+}) {
   const router = useRouter();
   const [profile, setProfile] = useState<ProviderProfile | null>(null);
   const [assigned, setAssigned] = useState<RequestCard[]>([]);
@@ -144,6 +148,7 @@ export function ProviderHome({ userId, verify }: { userId: string; verify?: () =
   async function refresh() {
     setRefreshing(true);
     try {
+      refreshIdentity();
       await load();
     } finally {
       setRefreshing(false);
