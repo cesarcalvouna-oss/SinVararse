@@ -1,12 +1,12 @@
 import * as Location from 'expo-location';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
-import { Alert, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Alert, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import MapView, { Marker } from 'react-native-maps';
 import { openGoogleMaps, openWhatsApp, type Coordinates } from '../lib/externalLinks';
 import { supabase } from '../lib/supabase';
 import { color } from '../lib/theme';
-import { serviceLabels, statusLabels, type ServiceRequest } from '../lib/types';
+import { serviceLabels, statusLabels, type ServiceRequest, type ServiceType } from '../lib/types';
 import { ActionButton } from './ActionButton';
 import { LastClientService } from './LastClientService';
 
@@ -16,8 +16,11 @@ const initialRegion = { ...sanCristobal, ...mapZoom };
 const activeStatuses = ['open', 'accepted', 'on_the_way', 'arrived'];
 type RequestSummary = Pick<ServiceRequest, 'id' | 'status' | 'service_type'>;
 
-export function ClientHome({ userId, accountControls }: { userId: string; accountControls: ReactNode }) {
+type Props = { userId: string; accountControls: ReactNode; service: ServiceType | null };
+
+export function ClientHome({ userId, accountControls, service }: Props) {
   const router = useRouter();
+  const { height } = useWindowDimensions();
   const [pin, setPin] = useState<Coordinates | null>(null);
   const [gpsAttempt, setGpsAttempt] = useState(0);
   const [gpsFailed, setGpsFailed] = useState(false);
@@ -117,14 +120,17 @@ export function ClientHome({ userId, accountControls }: { userId: string; accoun
 
   return (
     <ScrollView contentContainerStyle={styles.container}>
-      <Text style={styles.kicker}>PUNTO DE ENCUENTRO</Text>
+      <Text style={styles.kicker}>{service ? serviceLabels[service].toUpperCase() : 'PUNTO DE ENCUENTRO'}</Text>
       <Text style={styles.title}>¿Dónde necesitas auxilio?</Text>
       <Text style={styles.text}>{locationMessage}</Text>
       <View style={styles.mapFrame}>
         <MapView
           ref={map}
-          style={styles.map}
+          style={{ height: Math.min(300, Math.max(190, height * 0.34)), width: '100%' }}
           userInterfaceStyle="dark"
+          showsBuildings={false}
+          showsIndoors={false}
+          pitchEnabled={false}
           initialRegion={initialRegion}
           onMapReady={() => setMapReady(true)}
           onPress={(event) => movePin(event.nativeEvent.coordinate)}
@@ -147,16 +153,16 @@ export function ClientHome({ userId, accountControls }: { userId: string; accoun
           setGpsAttempt(n => n + 1);
         }} />
       )}
-      <ActionButton title="Abrir o compartir ubicación" disabled={!pin} onPress={() => pin && showMapOptions(pin)} />
       <ActionButton
         variant="primary"
         title="Pedir Auxilio"
         disabled={!pin}
         onPress={() => pin && router.push({
           pathname: '/(app)/client/request',
-          params: { lat: String(pin.latitude), lng: String(pin.longitude) },
+          params: { lat: String(pin.latitude), lng: String(pin.longitude), service: service ?? undefined },
         })}
       />
+      <ActionButton title="Abrir o compartir ubicación" disabled={!pin} onPress={() => pin && showMapOptions(pin)} />
       {requestsError && <Text style={styles.error}>No pudimos cargar todas tus solicitudes.</Text>}
       {requests.map((request) => (
         <View key={request.id} style={styles.banner}>
@@ -179,11 +185,10 @@ function showLinkError() {
 const styles = StyleSheet.create({
   container: { padding: 20, gap: 12, backgroundColor: color.canvas, flexGrow: 1 },
   kicker: { color: color.goldSoft, fontSize: 12, fontWeight: '700', letterSpacing: 1.4 },
-  title: { color: color.text, fontSize: 28, fontWeight: '700' },
+  title: { color: color.text, fontSize: 24, fontWeight: '700' },
   text: { color: color.secondary, fontSize: 16 },
   error: { color: color.danger, fontSize: 16 },
   status: { color: color.goldSoft, fontSize: 16, fontWeight: '600' },
-  mapFrame: { borderWidth: 1, borderColor: color.border, borderRadius: 16, overflow: 'hidden', backgroundColor: color.elevated },
-  map: { height: 300, width: '100%' },
+  mapFrame: { borderWidth: 1, borderColor: color.border, borderRadius: 24, overflow: 'hidden', backgroundColor: color.elevated },
   banner: { padding: 14, backgroundColor: color.elevated, borderRadius: 14, borderWidth: 1, borderColor: color.border, gap: 8 },
 });

@@ -6,7 +6,7 @@ import { ActionButton } from '../../src/components/ActionButton';
 import { supabase } from '../../src/lib/supabase';
 import { color } from '../../src/lib/theme';
 
-const logoSource = require('../../assets/login.jpg');
+const logoSource = require('../../assets/brand.png');
 
 type Feedback = { kind: 'error' | 'info'; message: string };
 
@@ -236,18 +236,15 @@ const styles = StyleSheet.create({
   container: { flexGrow: 1, justifyContent: 'center', padding: 20, gap: 18, backgroundColor: color.canvas },
   hero: { alignItems: 'center', gap: 10, paddingTop: 8 },
   logo: {
-    width: 112,
-    height: 112,
-    borderRadius: 26,
-    borderWidth: 1.5,
-    borderColor: color.gold,
+    width: 225,
+    height: 76,
   },
   kicker: { fontSize: 12, fontWeight: '700', letterSpacing: 1.5, color: color.goldSoft, textAlign: 'center' },
   subtitle: { fontSize: 14, color: color.muted, textAlign: 'center', maxWidth: 300 },
   card: {
     gap: 12,
     padding: 20,
-    borderRadius: 20,
+    borderRadius: 26,
     borderWidth: 1,
     borderColor: color.border,
     backgroundColor: color.card,
@@ -255,13 +252,13 @@ const styles = StyleSheet.create({
   tabs: {
     flexDirection: 'row',
     backgroundColor: color.elevated,
-    borderRadius: 12,
+    borderRadius: 18,
     padding: 4,
     borderWidth: 1,
     borderColor: color.border,
     marginBottom: 4,
   },
-  tab: { flex: 1, paddingVertical: 10, borderRadius: 9, alignItems: 'center' },
+  tab: { flex: 1, paddingVertical: 10, borderRadius: 14, alignItems: 'center' },
   activeTab: { backgroundColor: color.gold },
   tabText: { fontSize: 15, fontWeight: '600', color: color.secondary },
   activeTabText: { color: color.ink, fontWeight: '700' },
@@ -271,7 +268,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: color.border,
     backgroundColor: color.field,
-    borderRadius: 12,
+    borderRadius: 16,
     paddingHorizontal: 14,
     fontSize: 16,
     color: color.text,
