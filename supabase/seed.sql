@@ -15,6 +15,14 @@ values
     '{"full_name":"Taller Avenida Carabobo","role":"provider"}', now(), now())
 on conflict (id) do nothing;
 
+insert into sinvararse_private.identity_checks (user_id, state)
+select id, 'approved' from auth.users where (id, email) in (
+  ('00000000-0000-4000-8000-000000000101'::uuid, 'cliente1@sinvararse.invalid'),
+  ('00000000-0000-4000-8000-000000000102'::uuid, 'cliente2@sinvararse.invalid'),
+  ('00000000-0000-4000-8000-000000000201'::uuid, 'proveedor1@sinvararse.invalid'),
+  ('00000000-0000-4000-8000-000000000202'::uuid, 'proveedor2@sinvararse.invalid')
+) on conflict (user_id) do nothing;
+
 -- Solo las cuentas ficticias del seed reciben este rol sin una invitación.
 update public.profiles p set role = 'provider'
 from auth.users u
