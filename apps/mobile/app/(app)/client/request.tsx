@@ -1,12 +1,14 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useRef, useState } from 'react';
-import { Image, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Image, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Page, Heading, glass } from '../../../src/components/Surface';
+import { Prices, useTariff } from '../../../src/components/Prices';
 import { ActionButton } from '../../../src/components/ActionButton';
 import { useSession } from '../../../src/lib/auth';
 import { readCoordinates } from '../../../src/lib/externalLinks';
 import { supabase } from '../../../src/lib/supabase';
 import { color } from '../../../src/lib/theme';
-import { serviceLabels, vehicleLabels, type ServiceRequest, type ServiceType, type VehicleType } from '../../../src/lib/types';
+import { availableServices as serviceLabels, vehicleLabels, wheelLabels, needsCrane, type Wheels, type ServiceRequest, type VehicleType } from '../../../src/lib/types';
 
 const maxPhotoBytes = 5 * 1024 * 1024;
 const photoTypes: Readonly<Record<string, string>> = {
@@ -33,15 +35,19 @@ async function uploadPhoto(photo: Photo, userId: string) {
 }
 
 export default function RequestScreen() {
+  const { tariff } = useTariff();
   const router = useRouter();
-  const { lat, lng, service: initialService } = useLocalSearchParams<{ lat?: string; lng?: string; service?: string }>();
+  const { lat, lng, service: initialService, vehicle: previousVehicle } =
+    useLocalSearchParams<{ lat?: string; lng?: string; service?: string; vehicle?: string }>();
   const coordinates = readCoordinates(typeof lat === 'string' ? lat : undefined, typeof lng === 'string' ? lng : undefined);
   const userId = useSession()?.user.id;
-  const [vehicle, setVehicle] = useState<VehicleType | null>(null);
-  const [service, setService] = useState<ServiceType | null>(() =>
-    typeof initialService === 'string' && Object.hasOwn(serviceLabels, initialService) ? initialService as ServiceType : null
+  const [vehicle, setVehicle] = useState<VehicleType | null>(() =>
+    typeof previousVehicle === 'string' && Object.hasOwn(vehicleLabels, previousVehicle) ? previousVehicle as VehicleType : null);
+  const [service, setService] = useState<keyof typeof serviceLabels | null>(() =>
+    typeof initialService === 'string' && Object.hasOwn(serviceLabels, initialService) ? initialService as keyof typeof serviceLabels : null
   );
   const [reference, setReference] = useState('');
+  const [wheels, setWheels] = useState<Wheels | null>(null);
   const [description, setDescription] = useState('');
   const [photo, setPhoto] = useState<Photo | null>(null);
   const [photoPath, setPhotoPath] = useState<string | null>(null);
@@ -89,6 +95,10 @@ export default function RequestScreen() {
       setMessage('Selecciona el vehículo y el servicio. Completa la referencia y la descripción.');
       return;
     }
+    if (service === 'grua' && !wheels) {
+      setMessage('Indica si las ruedas giran o elige «No lo sé».');
+      return;
+    }
     inProgress.current = true;
     setBusy(true);
     setMessage(null);
@@ -109,6 +119,7 @@ export default function RequestScreen() {
         client_id: userId,
         vehicle_type: vehicle,
         service_type: service,
+        wheels: service === 'grua' ? wheels : null,
         pickup_lat: coordinates.latitude,
         pickup_lng: coordinates.longitude,
         pickup_reference: reference.trim(),
@@ -117,7 +128,9 @@ export default function RequestScreen() {
       }).select('id').single<Pick<ServiceRequest, 'id'>>();
 
       if (error || !data) {
-        setMessage('No pudimos enviar la solicitud. Revisa tu conexión e inténtalo de nuevo.');
+        setMessage(error?.code === '23505' ? 'Ya tienes una solicitud activa. Vuelve al mapa para verla.'
+          : error?.code === 'P0001' ? 'Has enviado varias solicitudes. Espera unos minutos antes de reintentar.'
+          : 'No pudimos confirmar el envío. Vuelve al mapa para comprobar si ya está activa.');
         return;
       }
       router.replace({ pathname: '/(app)/client/tracking/[id]', params: { id: data.id } });
@@ -139,12 +152,27 @@ export default function RequestScreen() {
   }
 
   return (
-    <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
+    <Page>
+      <Heading label={service ? serviceLabels[service] : 'Pedir auxilio'} title="Detalles del auxilio" icon={service ?? 'route'} />
+      {service === 'grua' && <Text style={glass.body}>Solo para el vehículo averiado. Indica el destino y la falla para que el proveedor confirme el equipo adecuado.</Text>}
+      <View style={glass.card}>
       <ChoiceGroup label="Vehículo" labels={vehicleLabels} value={vehicle} onSelect={setVehicle} disabled={busy} />
-      <ChoiceGroup label="Servicio" labels={serviceLabels} value={service} onSelect={setService} disabled={busy} />
-      <Text style={styles.label}>Referencia de dirección</Text>
+      {typeof initialService === 'string' && Object.hasOwn(serviceLabels, initialService) ? null :
+        <ChoiceGroup label="Servicio" labels={serviceLabels} value={service} onSelect={setService} disabled={busy} />}
+      {service === 'grua' && <>
+        <ChoiceGroup label="¿Las ruedas giran libremente?" labels={wheelLabels} value={wheels} onSelect={setWheels} disabled={busy} />
+        <Text style={glass.body}>No muevas el vehículo para comprobarlo. Si tienes dudas, elige «No lo sé».</Text>
+        {vehicle && wheels && <Text style={glass.label}>{needsCrane(vehicle, wheels)
+          ? 'Buscaremos una grúa especializada para tu vehículo.'
+          : 'El proveedor verificará si es seguro remolcarlo o hace falta una grúa.'}</Text>}
+      </>}
+      </View>
+      <View style={glass.card}>
+      <Text style={glass.label}>Punto de referencia</Text>
       <TextInput
         accessibilityLabel="Referencia de dirección"
+        placeholder="Ej. Frente a la farmacia"
+        placeholderTextColor={color.muted}
         editable={!busy}
         keyboardAppearance="dark"
         maxLength={160}
@@ -153,9 +181,11 @@ export default function RequestScreen() {
         style={styles.input}
         value={reference}
       />
-      <Text style={styles.label}>Descripción breve</Text>
+      <Text style={glass.label}>¿Qué pasó?</Text>
       <TextInput
         accessibilityLabel="Descripción breve"
+        placeholder={service === 'grua' ? 'Falla y destino del vehículo' : 'Describe brevemente la falla'}
+        placeholderTextColor={color.muted}
         editable={!busy}
         keyboardAppearance="dark"
         maxLength={300}
@@ -165,9 +195,8 @@ export default function RequestScreen() {
         style={[styles.input, styles.description]}
         value={description}
       />
-      <Text style={styles.label}>Foto opcional (máximo 5 MB)</Text>
       {photo && <Image accessibilityLabel="Foto seleccionada" source={{ uri: photo.uri }} style={styles.photo} />}
-      <ActionButton title={photo ? 'Cambiar foto' : 'Añadir foto'} disabled={busy} onPress={() => void choosePhoto()} />
+      <ActionButton icon="camera" title={photo ? 'Cambiar foto' : 'Foto opcional · Hasta 5 MB'} disabled={busy} onPress={() => void choosePhoto()} />
       {photo && (
         <ActionButton title="Quitar foto" disabled={busy} onPress={() => {
           setPhoto(null);
@@ -176,7 +205,12 @@ export default function RequestScreen() {
           setMessage(null);
         }} />
       )}
-      {message && <Text accessibilityLiveRegion="polite" style={styles.error}>{message}</Text>}
+      </View>
+      {service && tariff?.[service] && <View style={glass.card}>
+        <Text style={glass.kicker}>Tarifa de {serviceLabels[service]}</Text>
+        <Prices tariff={tariff} amount={tariff[service]} />
+      </View>}
+      {message && <Text accessibilityLiveRegion="polite" style={glass.error}>{message}</Text>}
       <ActionButton
         variant="primary"
         title={busy ? 'Un momento…' : photoFailed ? 'Reintentar con foto' : 'Enviar solicitud'}
@@ -184,7 +218,7 @@ export default function RequestScreen() {
         onPress={() => void submit(true)}
       />
       {photoFailed && <ActionButton title="Enviar sin foto" disabled={busy} onPress={() => void submit(false)} />}
-    </ScrollView>
+    </Page>
   );
 }
 
@@ -197,7 +231,7 @@ function ChoiceGroup<T extends string>({ label, labels, value, onSelect, disable
 }) {
   return (
     <View style={styles.group}>
-      <Text style={styles.label}>{label}</Text>
+      <Text style={glass.label}>{label}</Text>
       <View style={styles.choices} accessibilityRole="radiogroup" accessibilityLabel={label}>
         {(Object.keys(labels) as T[]).map((id) => (
           <Pressable
@@ -221,14 +255,10 @@ const styles = StyleSheet.create({
   label: { fontSize: 16, color: color.secondary },
   group: { gap: 8 },
   choices: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  option: { borderWidth: 1, borderColor: color.border, backgroundColor: color.field, borderRadius: 12, padding: 12 },
-  selected: { backgroundColor: color.gold, borderColor: color.gold },
-  selectedLabel: { color: color.ink, fontWeight: '700' },
-  input: {
-    minHeight: 48, borderWidth: 1, borderColor: color.border, backgroundColor: color.field,
-    borderRadius: 12, padding: 12, color: color.text,
-  },
-  description: { minHeight: 90, textAlignVertical: 'top' },
+  option: { flexGrow: 1, alignItems: 'center', borderWidth: 1, borderColor: '#97C2FA40', backgroundColor: '#387BC221', borderRadius: 18, padding: 11 },
+  selected: glass.selected,
+  selectedLabel: { color: '#FFCB63', fontWeight: '700' },
+  input: glass.input,
+  description: { minHeight: 78, textAlignVertical: 'top' },
   photo: { width: 96, height: 96, borderRadius: 8 },
-  error: { fontSize: 16, color: color.danger },
 });

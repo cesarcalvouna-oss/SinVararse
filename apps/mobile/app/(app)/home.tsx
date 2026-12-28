@@ -1,9 +1,10 @@
-import { Stack, useFocusEffect } from 'expo-router';
+import { Stack, useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, BackHandler, Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ActionButton } from '../../src/components/ActionButton';
 import { Welcome } from '../../src/components/Welcome';
+import { LastClientService } from '../../src/components/LastClientService';
 import { ProviderInvitation } from '../../src/components/ProviderInvitation';
 import { useSession } from '../../src/lib/auth';
 import { supabase } from '../../src/lib/supabase';
@@ -17,6 +18,7 @@ export default function HomeScreen() {
 }
 
 function AccountHome({ userId, email }: { userId: string; email?: string }) {
+  const router = useRouter();
   const [started, setStarted] = useState(false);
   const [service, setService] = useState<ServiceType | null>(null);
   const [profile, setProfile] = useState<Pick<Profile, 'full_name' | 'role'> | null | undefined>(undefined);
@@ -72,6 +74,7 @@ function AccountHome({ userId, email }: { userId: string; email?: string }) {
 
   const signOutControls = (
     <View style={styles.signOut}>
+      <ActionButton title="Pagos y calculadora" onPress={() => router.push('/(app)/payments')} />
       {signOutError && (
         <Text accessibilityLiveRegion="polite" style={styles.error}>
           No pudimos cerrar la sesión. Inténtalo de nuevo.
@@ -91,6 +94,7 @@ function AccountHome({ userId, email }: { userId: string; email?: string }) {
   if (profile?.role === 'client') {
     const accountControls = (
       <>
+        <LastClientService userId={userId} />
         <ProviderInvitation onActivated={() => {
           setStarted(false);
           setProfile({ ...profile, role: 'provider' });
@@ -125,7 +129,7 @@ function AccountHome({ userId, email }: { userId: string; email?: string }) {
             </Pressable>
           ),
         }} />
-        <ClientHome userId={userId} accountControls={accountControls} service={service} />
+        <ClientHome userId={userId} service={service} />
       </>
     );
   }

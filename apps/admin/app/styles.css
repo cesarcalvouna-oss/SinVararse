@@ -1,11 +1,11 @@
 :root {
   color-scheme: dark;
   --bg: #090b10;
-  --surface: #121a2c;
+  --surface: #142339b8;
   --field: #18233a;
   --text: #f8fafc;
   --text-muted: #cbd5e1;
-  --border: #24324f;
+  --border: #9bc6ff35;
   --accent: #f59e0b;
   --accent-fg: var(--bg);
   --primary-action: var(--accent);
@@ -13,11 +13,14 @@
   --gold-soft: #fcd34d;
   --danger: #fda4af;
   --success: #34d399;
-  --radius: 12px;
+  --radius: 18px;
   --font: system-ui, sans-serif;
 }
 * { box-sizing: border-box; }
-body { margin: 0; font: 15px/1.5 var(--font); color: var(--text); background: var(--bg); }
+body { margin: 0; font: 15px/1.5 var(--font); color: var(--text); min-height: 100vh;
+  background: radial-gradient(ellipse at 20% 5%, #123661, transparent 55%), radial-gradient(ellipse at 92% 62%, #352316, transparent 38%), var(--bg); }
+nav { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; margin: 20px auto 0; }
+nav button { font-size: 14px; padding: 10px 12px; }
 header { border-bottom: 1px solid var(--border); }
 .bar, main { max-width: 1050px; margin: auto; padding: 16px clamp(16px, 4vw, 36px); }
 .bar, .row, .brand, button, .muted, h2, .kicker, label:has(input[type=checkbox]) {

@@ -1,10 +1,12 @@
-import { useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, Alert, AppState, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Alert, AppState, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Page, Heading, glass } from '../../../../src/components/Surface';
 import { ActionButton } from '../../../../src/components/ActionButton';
 import { useSession } from '../../../../src/lib/auth';
 import { callPhone, openWhatsApp } from '../../../../src/lib/externalLinks';
 import { createRefreshQueue } from '../../../../src/lib/refreshQueue';
+import { realtimeFallback } from '../../../../src/lib/realtimeFallback';
 import { supabase } from '../../../../src/lib/supabase';
 import { color } from '../../../../src/lib/theme';
 import { serviceLabels, statusLabels, type Profile, type RequestStatus, type Review, type ServiceRequest } from '../../../../src/lib/types';
@@ -22,6 +24,7 @@ export default function TrackingScreen() {
 }
 
 function RequestTracking({ id, clientId }: { id: string; clientId: string }) {
+  const router = useRouter();
   const [request, setRequest] = useState<ServiceRequest | null | undefined>(undefined);
   const [error, setError] = useState(false);
   const [offline, setOffline] = useState(false);
@@ -61,18 +64,15 @@ function RequestTracking({ id, clientId }: { id: string; clientId: string }) {
       }
     });
 
+    const fallback = realtimeFallback(updates.refresh);
     const channel = client.channel(`client-request:${id}:${revision}`)
       .on('postgres_changes', {
         event: 'UPDATE', schema: 'public', table: 'service_requests', filter: `id=eq.${id}`,
       }, () => { void updates.refresh(); })
       .subscribe((status) => {
         if (!active) return;
-        if (status === 'SUBSCRIBED') {
-          setOffline(false);
-          void updates.refresh();
-        } else {
-          setOffline(true);
-        }
+        fallback.status(status);
+        setOffline(status !== 'SUBSCRIBED');
       });
     const appState = AppState.addEventListener('change', (state) => {
       if (state === 'active') void updates.refresh();
@@ -80,32 +80,54 @@ function RequestTracking({ id, clientId }: { id: string; clientId: string }) {
     void updates.refresh();
     return () => {
       active = false;
+      fallback.stop();
       updates.stop();
       appState.remove();
-      void client.removeChannel(channel);
+      void client.removeChannel(channel).catch(() => undefined);
     };
   }, [clientId, id, revision]));
 
   const currentStep = request ? steps.indexOf(request.status) : -1;
   return (
-    <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
+    <Page>
       {request === undefined && !error && <ActivityIndicator accessibilityLabel="Cargando solicitud" color={color.gold} />}
       {request === null && !error && <Text style={styles.text}>No encontramos esta solicitud.</Text>}
       {error && <Text style={styles.error}>No pudimos actualizar la solicitud.</Text>}
-      {offline && <Text style={styles.error}>Se perdió la conexión en tiempo real. Puedes actualizar manualmente.</Text>}
+      {offline && <Text style={styles.error}>Sin conexión en tiempo real. Reintentamos cada 30 segundos.</Text>}
       {(error || offline) && <ActionButton title="Actualizar seguimiento" onPress={() => setRevision((n) => n + 1)} />}
       {request && (
         <>
-          <Text style={styles.title}>{serviceLabels[request.service_type]} · {statusLabels[request.status]}</Text>
-          <Text style={styles.text}>{request.pickup_reference}</Text>
+          <Heading label={serviceLabels[request.service_type]} title={statusLabels[request.status]} icon={request.service_type} />
+          {request.towing_recommended && request.status === 'completed' && (
+            <View style={glass.card}>
+              <Text style={glass.label}>El mecánico recomienda una grúa</Text>
+              <Text style={glass.body}>La visita terminó. Si sigues en {request.pickup_reference}, puedes preparar otra solicitud desde ese punto. La grúa es un servicio aparte.</Text>
+              <ActionButton title="Preparar solicitud de grúa" variant="primary" onPress={() => router.push({
+                pathname: '/(app)/client/request',
+                params: { service: 'grua', lat: String(request.pickup_lat), lng: String(request.pickup_lng), vehicle: request.vehicle_type },
+              })} />
+            </View>
+          )}
           {request.status === 'cancelled' ? (
             <Text style={styles.error}>Esta solicitud fue cancelada.</Text>
           ) : (
             <View style={styles.card}>
+              <Text style={glass.kicker}>Punto de encuentro</Text>
+              <Text style={glass.label}>{request.pickup_reference}</Text>
+              <View style={styles.progress}>
+                {steps.map((status, index) => (
+                  <View key={status} style={[styles.segment, index <= currentStep && styles.covered]} />
+                ))}
+              </View>
               {steps.map((status, index) => (
-                <Text key={status} style={[styles.step, index < currentStep && styles.doneStep, index === currentStep && styles.currentStep]}>
-                  {index < currentStep ? '✓ ' : index === currentStep ? '● ' : '○ '}{statusLabels[status]}
-                </Text>
+                <View key={status} style={glass.row}>
+                  <View style={[styles.stage, index < currentStep && styles.done, index === currentStep && glass.selected]}>
+                    <Text style={index === currentStep ? styles.currentStep : styles.step}>{index < currentStep ? '✓' : index + 1}</Text>
+                  </View>
+                  <Text style={[styles.step, index < currentStep && styles.doneStep, index === currentStep && styles.currentStep]}>
+                    {statusLabels[status]}
+                  </Text>
+                </View>
               ))}
             </View>
           )}
@@ -125,7 +147,7 @@ function RequestTracking({ id, clientId }: { id: string; clientId: string }) {
           )}
         </>
       )}
-    </ScrollView>
+    </Page>
   );
 }
 
@@ -271,8 +293,12 @@ function ReviewCard({ request, providerId }: { request: ServiceRequest; provider
 
 const styles = StyleSheet.create({
   container: { flexGrow: 1, backgroundColor: color.canvas, padding: 20, gap: 12 },
-  card: { borderWidth: 1, borderColor: color.border, backgroundColor: color.card, borderRadius: 14, padding: 16, gap: 10 },
-  title: { color: color.text, fontSize: 28, fontWeight: '700' },
+  card: glass.card,
+  progress: { flexDirection: 'row', gap: 5, marginVertical: 6 },
+  segment: { height: 5, flex: 1, backgroundColor: '#E3F2FF24', borderRadius: 4 },
+  covered: { backgroundColor: '#FFB524' },
+  stage: { width: 32, height: 32, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: '#86B6F63B', borderRadius: 16 },
+  done: { backgroundColor: '#10B98147' },
   heading: { color: color.text, fontSize: 18, fontWeight: '700' },
   text: { color: color.secondary, fontSize: 16 },
   step: { color: color.muted, fontSize: 16 },

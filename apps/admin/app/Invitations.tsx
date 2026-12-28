@@ -81,7 +81,8 @@ export function Invitations({ client, adminEmail }: { client: SupabaseClient; ad
     }
     setBusy(true);
     setMessage('');
-    const { data, error } = await client.rpc('admin_issue_invitation', {
+    const crane = services.includes('grua') && fields.has('crane');
+    const { data, error } = await client.rpc(crane ? 'admin_issue_crane_invitation' : 'admin_issue_invitation', {
       candidate_id: candidate.id, candidate_email: candidate.email, services, vehicles,
       interview_passed: fields.has('interview'), practical_test_passed: fields.has('test'),
     });
@@ -112,7 +113,7 @@ export function Invitations({ client, adminEmail }: { client: SupabaseClient; ad
 
   return (
     <main>
-      <div className="kicker">Administración</div>
+      <div className="kicker">Panel de administrador</div>
       <h1>Invitaciones de proveedores</h1>
       <div className="columns">
         <section>
@@ -133,7 +134,7 @@ export function Invitations({ client, adminEmail }: { client: SupabaseClient; ad
               <code>{code}</code>
               <button onClick={copy}><Copy /> Copiar código</button>
               <div role="status">{copyStatus}</div>
-              <p>Válido por 48 horas y para un solo uso. En la app: Inicio → Afiliarme como proveedor.</p>
+              <p>Válido por 48 horas y para un solo uso. En la app: Mi cuenta → Afiliarme como proveedor.</p>
               <button className="quiet" onClick={reset}>Terminar y ocultar código</button>
             </div>
           ) : (
@@ -142,7 +143,7 @@ export function Invitations({ client, adminEmail }: { client: SupabaseClient; ad
               <p>{candidate.email}<br />{candidate.phone_whatsapp}</p>
               <fieldset disabled={busy}>
                 <legend>Servicios aprobados</legend>
-                {Object.entries({ grua: 'Grúa', traslado: 'Traslado', mecanico: 'Mecánico' }).map(([key, label]) =>
+                {Object.entries({ grua: 'Grúa o remolque', mecanico: 'Mecánico en sitio' }).map(([key, label]) =>
                   <label key={key}><input type="checkbox" name="services" value={key} />{label}</label>)}
               </fieldset>
               <fieldset disabled={busy}>
@@ -150,6 +151,8 @@ export function Invitations({ client, adminEmail }: { client: SupabaseClient; ad
                 {['Bicicleta', 'Moto', 'Carro', 'Camioneta', 'Camión'].map(label =>
                   <label key={label}><input type="checkbox" name="vehicles" value={label.toLowerCase().replace('ó', 'o')} />{label}</label>)}
               </fieldset>
+              <label><input type="checkbox" name="crane" disabled={busy} />Verifiqué la grúa especializada y su capacidad para todos los vehículos seleccionados.</label>
+              <p>Sin esta verificación, el remolque se limita a vehículos ligeros con ruedas libres. No se autoriza transporte de pasajeros.</p>
               <label><input type="checkbox" name="interview" required disabled={busy} />Verifiqué la identidad y aprobó la entrevista.</label>
               <label><input type="checkbox" name="test" required disabled={busy} />Aprobó la prueba presencial.</label>
               <p>El código vence en 48 horas. Generarlo anula cualquier código anterior.</p>

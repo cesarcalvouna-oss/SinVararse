@@ -6,11 +6,17 @@ export const vehicleLabels = {
   camion: 'Camión',
 };
 
-export const serviceLabels = {
-  grua: 'Grúa',
-  traslado: 'Traslado',
-  mecanico: 'Mecánico',
+export const availableServices = {
+  grua: 'Grúa o remolque',
+  mecanico: 'Mecánico en sitio',
 };
+export const serviceLabels = { ...availableServices, traslado: 'Auxilio anterior' };
+export const wheelLabels = { free: 'Sí, todas', blocked: 'Hay alguna bloqueada', unknown: 'No lo sé' };
+export type Wheels = keyof typeof wheelLabels;
+
+export function needsCrane(vehicle: VehicleType, wheels: Wheels) {
+  return vehicle === 'camioneta' || vehicle === 'camion' || wheels !== 'free';
+}
 
 export const statusLabels = {
   open: 'Buscando',
@@ -41,6 +47,9 @@ export type ServiceRequest = {
   provider_id: string | null;
   vehicle_type: VehicleType;
   service_type: ServiceType;
+  towing_recommended: boolean;
+  wheels: Wheels | null;
+  needs_crane: boolean;
   description: string;
   photo_url: string | null;
   pickup_lat: number;

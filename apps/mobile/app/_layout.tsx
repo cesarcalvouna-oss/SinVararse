@@ -80,6 +80,7 @@ export default function RootLayout() {
           </Stack.Protected>
           <Stack.Protected guard={!!session}>
             <Stack.Screen name="(app)/home" options={{ title: 'Inicio', headerShown: false }} />
+            <Stack.Screen name="(app)/payments" options={{ title: 'Mi cuenta' }} />
             <Stack.Screen name="(app)/client/request" options={{ title: 'Pedir auxilio' }} />
             <Stack.Screen name="(app)/client/tracking/[id]" options={{ title: 'Seguimiento' }} />
             <Stack.Screen name="(app)/provider/active/[id]" options={{ title: 'Servicio Activo' }} />

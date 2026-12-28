@@ -7,7 +7,6 @@ import { serviceLabels, type ServiceType } from '../lib/types';
 
 const services = [
   { id: 'grua', icon: require('../../assets/truck.png') },
-  { id: 'traslado', icon: require('../../assets/car.png') },
   { id: 'mecanico', icon: require('../../assets/tools.png') },
 ] as const;
 
@@ -78,10 +77,10 @@ export function Welcome({ name, accountControls, service, onSelect, onStart }: P
                     accessibilityRole="button"
                     accessibilityState={{ selected }}
                     onPress={() => onSelect(selected ? null : id)}
-                    style={({ pressed }) => [styles.tile, id === 'traslado' && styles.amber, selected && styles.selected, pressed && styles.pressed]}
+                    style={({ pressed }) => [styles.tile, selected && styles.selected, pressed && styles.pressed]}
                   >
                     <LinearGradient
-                      colors={selected ? ['#684000', '#241704'] : id === 'traslado' ? ['#382817', '#100F13'] : ['#102B50', '#0B101B']}
+                      colors={selected ? ['#684000', '#241704'] : ['#102B50', '#0B101B']}
                       style={[styles.service, compact && styles.smallService]}
                     >
                       <Image source={icon} style={[styles.icon, compact && styles.smallIcon]} />
@@ -154,7 +153,6 @@ const styles = StyleSheet.create({
   heading: { color: color.text, fontSize: 21, fontWeight: '700', letterSpacing: -0.4 },
   row: { flexDirection: 'row', gap: 10 },
   tile: { flex: 1, borderRadius: 22, overflow: 'hidden', borderWidth: 1, borderColor: '#245995' },
-  amber: { borderColor: '#83521A' },
   selected: { borderColor: color.goldSoft, borderWidth: 2 },
   service: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: 14, paddingHorizontal: 4 },
   smallService: { paddingVertical: 9, gap: 3 },

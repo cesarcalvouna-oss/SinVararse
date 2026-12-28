@@ -81,7 +81,7 @@ update public.profiles set role = 'provider' where id = auth.uid();
 insert into public.provider_profiles (id) values (auth.uid());
 do $$
 begin
-  perform set_config('test.legacy', sinvararse_private.invitar_proveedor('b@prueba.invalid', '{traslado}', '{moto}'), true);
+  perform set_config('test.legacy', sinvararse_private.invitar_proveedor('b@prueba.invalid', '{grua}', '{moto}'), true);
 end;
 $$;
 set local role authenticated;
