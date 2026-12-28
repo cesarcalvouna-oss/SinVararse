@@ -1,5 +1,5 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Image, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { Page, Heading, glass } from '../../../src/components/Surface';
 import { Prices, useTariff } from '../../../src/components/Prices';
@@ -50,6 +50,9 @@ export default function RequestScreen() {
   const [wheels, setWheels] = useState<Wheels | null>(null);
   const [description, setDescription] = useState('');
   const [photo, setPhoto] = useState<Photo | null>(null);
+  useEffect(() => () => {
+    if (photo?.uri.startsWith('blob:')) URL.revokeObjectURL(photo.uri);
+  }, [photo]);
   const [photoPath, setPhotoPath] = useState<string | null>(null);
   const [photoFailed, setPhotoFailed] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
@@ -58,6 +61,7 @@ export default function RequestScreen() {
 
   async function choosePhoto() {
     if (inProgress.current) return;
+    let unusedUri: string | undefined;
     inProgress.current = true;
     setBusy(true);
     setMessage(null);
@@ -67,6 +71,7 @@ export default function RequestScreen() {
       const picked = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'] });
       if (picked.canceled || !picked.assets[0]) return;
       const asset = picked.assets[0];
+      unusedUri = asset.uri;
       const file = asset.file ?? new File(asset.uri);
       const size = asset.fileSize ?? file.size;
       const mimeType = asset.mimeType || file.type;
@@ -79,11 +84,13 @@ export default function RequestScreen() {
         return;
       }
       setPhoto({ file: asset.file, uri: asset.uri, mimeType });
+      unusedUri = undefined;
       setPhotoPath(null);
       setPhotoFailed(false);
     } catch {
       setMessage('No pudimos abrir la foto. Puedes enviar la solicitud sin foto.');
     } finally {
+      if (unusedUri?.startsWith('blob:')) URL.revokeObjectURL(unusedUri);
       setBusy(false);
       inProgress.current = false;
     }
