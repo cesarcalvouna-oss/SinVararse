@@ -22,6 +22,7 @@ export default function HomeScreen() {
 
 function AccountHome({ userId, email }: { userId: string; email?: string }) {
   const [tab, setTab] = useState<Tab>('Inicio');
+  const [reviewing, setReviewing] = useState(false);
   const [identity, setIdentity] = useState<Identity>('unavailable');
   const [revision, setRevision] = useState(0);
   function refreshIdentity() {
@@ -29,8 +30,9 @@ function AccountHome({ userId, email }: { userId: string; email?: string }) {
   }
   function navigate(next: Tab) {
     setStarted(false);
+    setReviewing(false);
     setTab(next);
-    if (next === 'Verificación') refreshIdentity();
+    if (next === 'Perfil') refreshIdentity();
   }
   useFocusEffect(useCallback(() => {
     let active = true;
@@ -49,11 +51,11 @@ function AccountHome({ userId, email }: { userId: string; email?: string }) {
   useFocusEffect(useCallback(() => {
     if (!started && tab === 'Inicio') return;
     const back = BackHandler.addEventListener('hardwareBackPress', () => {
-      navigate('Inicio');
+      navigate(reviewing ? 'Perfil' : 'Inicio');
       return true;
     });
     return () => back.remove();
-  }, [started, tab]));
+  }, [started, tab, reviewing]));
 
   useEffect(() => {
     if (!supabase || !userId) return;
@@ -111,34 +113,34 @@ function AccountHome({ userId, email }: { userId: string; email?: string }) {
     return <ActivityIndicator accessibilityLabel="Cargando perfil" style={styles.loading} color={color.gold} />;
   }
   if (profile && profile.role !== 'admin') {
-    const verify = () => navigate('Verificación');
     const verified = identity === 'approved';
     let content;
-    if (tab === 'Perfil') {
+    if (tab === 'Perfil' && reviewing) {
+      content = <Verification identity={identity} refresh={refreshIdentity} back={() => navigate('Perfil')} />;
+    } else if (tab === 'Perfil') {
       content = <Account profile={profile} email={email} identity={identity}
+        openVerification={() => setReviewing(true)}
         rename={full_name => setProfile({ ...profile, full_name })}>
-        {profile.role === 'client' && (verified ? <ProviderInvitation onActivated={() => {
+        {profile.role === 'client' && verified && <ProviderInvitation onActivated={() => {
           setProfile({ ...profile, role: 'provider' });
           navigate('Inicio');
-        }} /> : <ActionButton icon="shield" title="Verificar identidad" onPress={verify} />)}
+        }} />}
         {signOutControls}
       </Account>;
     } else if (tab === 'Actividad') content = <Activity />;
     else if (tab === 'Pagos') content = <Payments />;
-    else if (tab === 'Verificación') {
-      content = <Verification identity={identity} refresh={refreshIdentity} />;
-    } else if (profile.role === 'provider') {
+    else if (profile.role === 'provider') {
       const { ProviderHome } = require('../../src/components/ProviderHome') as typeof import('../../src/components/ProviderHome');
-      content = <ProviderHome userId={userId} verify={verified ? undefined : verify} refreshIdentity={refreshIdentity} />;
+      content = <ProviderHome userId={userId} verified={verified} refreshIdentity={refreshIdentity} />;
     } else if (started) {
       const { ClientHome } = require('../../src/components/ClientHome') as typeof import('../../src/components/ClientHome');
-      content = <ClientHome userId={userId} service={service} verify={verified ? undefined : verify} />;
+      content = <ClientHome userId={userId} service={service} verified={verified} />;
     } else {
       content = <Welcome name={profile.full_name} service={service} onSelect={setService} onStart={() => setStarted(true)} />;
     }
     return <Background>
       <SafeAreaView style={{ flex: 1 }}>
-        <TopBar tab={started ? 'Inicio' : tab} navigate={navigate} />
+        <TopBar />
         {content}
         <Dock tab={tab} navigate={navigate} />
       </SafeAreaView>

@@ -14,9 +14,9 @@ import { ActionButton } from './ActionButton';
 const activeStatuses = ['open', 'accepted', 'on_the_way', 'arrived'];
 type RequestSummary = Pick<ServiceRequest, 'id' | 'status' | 'service_type'>;
 
-type Props = { userId: string; service: ServiceType | null; verify?: () => void };
+type Props = { userId: string; service: ServiceType | null; verified: boolean };
 
-export function ClientHome({ userId, service, verify }: Props) {
+export function ClientHome({ userId, service, verified }: Props) {
   const router = useRouter();
   const { height } = useWindowDimensions();
   const [pin, setPin] = useState<Coordinates | null>(null);
@@ -109,7 +109,7 @@ export function ClientHome({ userId, service, verify }: Props) {
   }
 
   return (
-    <Page>
+    <Page embedded>
       <Heading label={service ? serviceLabels[service] : 'Punto de encuentro'} title="¿Dónde necesitas auxilio?" icon={service ?? 'pin'} />
       <View style={styles.mapFrame}>
         <View style={{ height: Math.min(330, Math.max(195, height * 0.35)) }}>
@@ -127,8 +127,8 @@ export function ClientHome({ userId, service, verify }: Props) {
           setGpsAttempt(n => n + 1);
         }} />
       )}
-      {!requests.length && verify && <ActionButton title="Verificar identidad para pedir auxilio" icon="shield" onPress={verify} />}
-      {!requests.length && !verify && <ActionButton
+      {!requests.length && !verified && <Text style={glass.body}>Para pedir auxilio, revisa tu identidad en Perfil.</Text>}
+      {!requests.length && verified && <ActionButton
         variant="primary"
         title="Pedir Auxilio"
         disabled={!pin}

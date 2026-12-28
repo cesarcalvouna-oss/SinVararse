@@ -36,9 +36,9 @@ function distanceOrder(request: RequestCard, latitude: number, longitude: number
     * Math.sin((request.pickup_lng - longitude) * toRadians / 2) ** 2;
 }
 
-export function ProviderHome({ userId, verify, refreshIdentity }: {
+export function ProviderHome({ userId, verified, refreshIdentity }: {
   userId: string;
-  verify?: () => void;
+  verified: boolean;
   refreshIdentity: () => void;
 }) {
   const router = useRouter();
@@ -229,7 +229,7 @@ export function ProviderHome({ userId, verify, refreshIdentity }: {
   }
 
   return (
-    <Page
+    <Page embedded
       refreshControl={(
         <RefreshControl
           refreshing={refreshing}
@@ -240,11 +240,11 @@ export function ProviderHome({ userId, verify, refreshIdentity }: {
         />
       )}
     >
-      <Heading title="Panel de proveedor" label={profile?.city || 'SinVararse'} icon="shield" />
+      <Heading title="Panel de proveedor" label="Disponibilidad y servicios" icon="shield" />
       {Platform.OS === 'web' && <ActionButton title={refreshing ? 'Actualizando…' : 'Actualizar panel'} disabled={refreshing} onPress={() => void refresh()} />}
-      {verify && <ActionButton title="Verificar identidad para nuevos servicios" icon="shield" onPress={verify} />}
+      {!verified && <Text style={glass.body}>Para recibir nuevos servicios, revisa tu identidad en Perfil.</Text>}
       {!profile && !loadError && <ActivityIndicator accessibilityLabel="Cargando perfil de proveedor" color={color.gold} />}
-      {!verify && profile?.verification_status === 'pending' && (
+      {verified && profile?.verification_status === 'pending' && (
         <View style={styles.card}>
           <Text style={styles.highlight}>Tu cuenta está en revisión</Text>
           <Text style={styles.text}>Después de la entrevista y la prueba presencial, activa tu perfil con tu invitación.</Text>
@@ -257,11 +257,11 @@ export function ProviderHome({ userId, verify, refreshIdentity }: {
           <Text style={styles.text}>No puedes ponerte en línea. Consulta con el equipo de SinVararse.</Text>
         </View>
       )}
-      {approved && (!verify || assigned.length > 0 || online) && (
+      {approved && (verified || assigned.length > 0 || online) && (
         <View style={[styles.card, styles.availability]}>
           <View style={{ flex: 1, gap: 4 }}>
             <Text style={[styles.heading, online && styles.online]}>{online ? 'En línea' : 'Desconectado'}</Text>
-            <Text style={glass.body}>{verify ? 'Solo servicios ya asignados' : online ? 'Recibiendo solicitudes' : 'Activa tu disponibilidad'}</Text>
+            <Text style={glass.body}>{!verified ? 'Solo servicios ya asignados' : online ? 'Recibiendo solicitudes' : 'Activa tu disponibilidad'}</Text>
           </View>
           <Switch
             accessibilityLabel="Disponibilidad del proveedor"
@@ -283,7 +283,7 @@ export function ProviderHome({ userId, verify, refreshIdentity }: {
           <ActionButton variant="primary" title="Abrir Servicio Activo" onPress={() => openActive(request.id)} />
         </View>
       ))}
-      {!verify && online && profile && (
+      {verified && online && profile && (
         <>
           <Text style={glass.kicker}>Solicitudes abiertas · {open.length}</Text>
           {realtimeOffline && <Text style={styles.error}>Sin conexión en tiempo real. Actualiza el panel.</Text>}

@@ -41,7 +41,7 @@ El avatar privado es independiente de la selfie. La revisión guarda JPEG reduci
 2. Abre `apps/mobile/.env`, pon la URL en `EXPO_PUBLIC_SUPABASE_URL` y la clave pública en `EXPO_PUBLIC_SUPABASE_ANON_KEY`.
 3. Ejecuta `npm start`. Conecta la computadora y el celular a la misma red y escanea el QR desde Expo Go.
 4. Toca **Regístrate**. Usa tu correo y escribe el WhatsApp en formato internacional (por ejemplo, con prefijo `+58`). Si Supabase envía un correo de confirmación, abre el enlace y vuelve a Expo Go a iniciar sesión. El enlace confirma la cuenta; no tiene que abrir la app. Configura el **Site URL** de Supabase si quieres que el enlace termine en una página válida.
-5. Todas las altas públicas empiezan como **Cliente** sin código. En **Verificación** envía cédula y selfie. En **Inicio** pulsa **Iniciar** para consultar el mapa. Pulsa **Perfil → Cerrar sesión** y vuelve a entrar.
+5. Todas las altas públicas empiezan como **Cliente** sin código. La barra inferior reúne **Inicio**, **Actividad**, **Pagos** y **Perfil**. En **Perfil → Verificación** envía cédula y selfie. En **Inicio** pulsa **Iniciar** para consultar el mapa. Pulsa **Perfil → Cerrar sesión** y vuelve a entrar.
 
 6. Con una cuenta **Cliente** verificada, acepta el permiso de ubicación o marca tu posición en el mapa. Toca **Pedir Auxilio**, completa los datos y envía la solicitud. La foto es opcional (máximo 5 MB). Si falla la subida, puedes enviarla sin foto.
 7. La pantalla **Seguimiento** muestra los cambios en vivo. Al asignarse un proveedor aprobado, verás sus datos de contacto si los registró. Cuando el servicio esté completado, podrás calificarlo una vez.

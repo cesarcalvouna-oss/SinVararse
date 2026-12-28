@@ -21,15 +21,14 @@ export function Background({ children }: PropsWithChildren) {
   return <ImageBackground source={require('../../assets/aurora.jpg')} style={{ flex: 1 }}>{children}</ImageBackground>;
 }
 
-export function Page({ children, ...props }: ScrollViewProps) {
+export function Page({ children, embedded = false, ...props }: ScrollViewProps & { embedded?: boolean }) {
   const { bottom } = useSafeAreaInsets();
-  return (
-    <Background>
-      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={[glass.page, { paddingBottom: bottom + 24 }]} {...props}>
-        {children}
-      </ScrollView>
-    </Background>
+  const page = (
+    <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={[glass.page, { paddingBottom: embedded ? 18 : bottom + 24 }]} {...props}>
+      {children}
+    </ScrollView>
   );
+  return embedded ? page : <Background>{page}</Background>;
 }
 
 export function Heading({ label, title, icon }: {
@@ -49,7 +48,7 @@ export function Heading({ label, title, icon }: {
 }
 
 export const glass = StyleSheet.create({
-  page: { width: '100%', maxWidth: 560, alignSelf: 'center', padding: 18, gap: 16, flexGrow: 1 },
+  page: { width: '100%', maxWidth: 540, alignSelf: 'center', padding: 18, gap: 16, flexGrow: 1 },
   card: {
     padding: 17, gap: 12, borderRadius: 26, backgroundColor: 'rgba(21,37,62,0.62)',
     borderWidth: 1, borderColor: '#ABCFFF38', borderTopColor: '#B6D9FF66',

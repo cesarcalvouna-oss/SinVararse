@@ -82,7 +82,7 @@ export default function Payments() {
   const annual = history.find(p => !p.service_id && (p.state === 'pending' ||
     (p.valid_until && Date.parse(p.valid_until) > Date.now())));
   return (
-    <Page>
+    <Page embedded>
       <Heading title="Pagos y tarifas" label="SinVararse" icon="shield" />
       <View style={glass.card}>
         <Text style={glass.kicker}>Calculadora de cambio</Text>

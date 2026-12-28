@@ -1,11 +1,13 @@
+import { LinearGradient } from 'expo-linear-gradient';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
-import { Image, Switch, Text, TextInput, View } from 'react-native';
+import { Image, Pressable, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
 import { jpeg, pickJpeg } from '../lib/photos';
 import { supabase } from '../lib/supabase';
 import { roleLabels, serviceLabels, statusLabels, type Profile, type ServiceRequest } from '../lib/types';
 import { ActionButton } from './ActionButton';
-import { Heading, Page, glass } from './Surface';
+import { Heading, Page, glass, icons } from './Surface';
+import { color } from '../lib/theme';
 
 export const identityLabels = {
   missing: 'Sin verificar', pending: 'En revisión', rejected: 'Envía nuevas fotos',
@@ -14,8 +16,9 @@ export const identityLabels = {
 };
 export type Identity = keyof typeof identityLabels;
 
-export function Account({ profile, email, identity, children, rename }: {
+export function Account({ profile, email, identity, children, rename, openVerification }: {
   profile: Profile; email?: string; identity: Identity; children: ReactNode; rename: (name: string) => void;
+  openVerification: () => void;
 }) {
   const [name, setName] = useState(profile.full_name ?? '');
   async function saveName() {
@@ -50,18 +53,41 @@ export function Account({ profile, email, identity, children, rename }: {
     } catch { setError('No pudimos guardar la foto. Prueba con una imagen más pequeña.'); }
     finally { setBusy(false); }
   }
-  return <Page>
-    <Heading title="Mi perfil" label={roleLabels[profile.role]} icon="shield" />
-    <View style={glass.card}>
+  const verified = identity === 'approved';
+  return <Page embedded>
+    <Text accessibilityRole="header" style={glass.title}>Mi perfil</Text>
+    <LinearGradient colors={['#27578BA6', '#0F213BBB']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={glass.card}>
       <View style={glass.row}>
-        <Image source={photo ? jpeg(photo) : require('../../assets/user.png')}
-          style={{ width: 68, height: 68, borderRadius: 34, backgroundColor: '#18375D' }} />
+        <LinearGradient colors={['#FFCE62', '#6FBCFF']} style={styles.ring}>
+          <Image source={photo ? jpeg(photo) : require('../../assets/user.png')} style={styles.avatar} />
+        </LinearGradient>
         <View style={{ flex: 1, gap: 5 }}>
-          <Text style={glass.label}>{profile.full_name}</Text>
-          <Text style={glass.kicker}>{identityLabels[identity]}</Text>
+          <Text style={glass.kicker}>{roleLabels[profile.role]}</Text>
+          <Text style={styles.name}>{profile.full_name}</Text>
+          <Text style={styles.since}>Desde {date(profile.created_at)}</Text>
         </View>
       </View>
-      <Text style={glass.body}>{email}{'\n'}{profile.phone_whatsapp}{'\n'}Desde {date(profile.created_at)}</Text>
+      <ActionButton icon="camera" disabled={busy || photo === undefined} title={photo ? 'Cambiar foto' : 'Subir foto de perfil'} onPress={() => void update(false)} />
+      {!!photo && <ActionButton disabled={busy} title="Quitar foto" onPress={() => void update(true)} />}
+    </LinearGradient>
+    <Pressable accessibilityRole="button" accessibilityLabel="Verificación" accessibilityValue={{ text: identityLabels[identity] }}
+      disabled={busy} onPress={openVerification} style={({ pressed }) => [glass.card, glass.row, pressed && glass.selected]}>
+      <View style={[styles.security, verified && styles.approved]}>
+        <Image source={icons.shield} style={[glass.glyph, verified && { tintColor: '#69E3BF' }]} />
+      </View>
+      <View style={{ flex: 1, gap: 4 }}>
+        <Text style={glass.label}>Verificación</Text>
+        <Text style={[styles.state, verified && styles.green]}>{identityLabels[identity]}</Text>
+      </View>
+      <Image source={require('../../assets/arrow.png')} style={styles.arrow} />
+    </Pressable>
+    <View style={glass.card}>
+      <Text style={glass.kicker}>Datos personales</Text>
+      {!!email && <View style={glass.row}>
+        <Image source={icons.mail} style={styles.mail} />
+        <Text selectable style={[glass.body, { flex: 1 }]}>{email}</Text>
+      </View>}
+      {!!profile.phone_whatsapp && <Text selectable style={glass.body}>WhatsApp · {profile.phone_whatsapp}</Text>}
       {['missing','rejected','withdrawn','expired'].includes(identity) && <>
         <Text style={glass.label}>Nombre como aparece en tu cédula</Text>
         <TextInput accessibilityLabel="Nombre completo" style={glass.input} maxLength={150} editable={!busy}
@@ -69,15 +95,13 @@ export function Account({ profile, email, identity, children, rename }: {
         {name.trim() !== profile.full_name && <ActionButton title="Guardar nombre" disabled={busy || name.trim().length < 2}
           onPress={() => void saveName()} />}
       </>}
-      <ActionButton icon="camera" disabled={busy || photo === undefined} title={photo ? 'Cambiar foto' : 'Subir foto de perfil'} onPress={() => void update(false)} />
-      {!!photo && <ActionButton disabled={busy} title="Quitar foto" onPress={() => void update(true)} />}
-      {!!error && <Text style={glass.error}>{error}</Text>}
     </View>
+    {!!error && <Text accessibilityLiveRegion="polite" style={glass.error}>{error}</Text>}
     {children}
   </Page>;
 }
 
-export function Verification({ identity, refresh }: { identity: Identity; refresh: () => void }) {
+export function Verification({ identity, refresh, back }: { identity: Identity; refresh: () => void; back: () => void }) {
   const [photos, setPhotos] = useState<{ card?: string; portrait?: string }>({});
   const [consent, setConsent] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -105,7 +129,11 @@ export function Verification({ identity, refresh }: { identity: Identity; refres
     } catch { setError('No pudimos confirmar el cambio. Actualiza el estado. Para reenviar, espera un minuto desde el último envío.'); }
     finally { setBusy(false); }
   }
-  return <Page>
+  return <Page embedded>
+    <Pressable accessibilityRole="button" onPress={back} style={styles.back}>
+      <Image source={require('../../assets/arrow.png')} style={[styles.arrow, { transform: [{ rotate: '180deg' }] }]} />
+      <Text style={glass.label}>Volver al perfil</Text>
+    </Pressable>
     <Heading title="Verificación" label="Tu identidad" icon="shield" />
     <View style={glass.card}>
       <Text style={glass.label}>{identityLabels[identity]}</Text>
@@ -150,17 +178,21 @@ export function Activity() {
     });
     return () => { current = false; };
   }, [revision]));
-  return <Page>
-    <Heading title="Mi actividad" label="Uso de SinVararse" icon="route" />
+  return <Page embedded>
+    <Heading title="Mi actividad" label="Resumen de servicios" icon="route" />
     {activity ? <>
-      <View style={[glass.card, glass.row]}>
-        {Object.entries({ Total: activity.total, Completados: activity.completed, Cancelados: activity.cancelled }).map(([label, value]) =>
-          <View key={label} style={{ flex: 1, alignItems: 'center' }}>
-            <Text style={glass.title}>{value}</Text><Text style={[glass.body, { fontSize: 12 }]}>{label}</Text>
+      <LinearGradient colors={['#204573BB','#0B1C32CC']} style={[glass.card, styles.stats]}>
+        {Object.entries({ Total: activity.total, Completados: activity.completed, Cancelados: activity.cancelled }).map(([label, value], index) =>
+          <View key={label} style={[styles.stat, index > 0 && styles.divider]}>
+            <Text style={[glass.title, { color: ['#FFFFFF','#69E3BF','#FFC074'][index] }]}>{value}</Text>
+            <Text numberOfLines={1} adjustsFontSizeToFit style={[glass.body, { fontSize: 12 }]}>{label}</Text>
           </View>)}
-      </View>
-      <Text style={glass.kicker}>Últimos 20 servicios</Text>
-      {!activity.total && <Text style={glass.body}>Aquí verás el seguimiento de tu primer auxilio.</Text>}
+      </LinearGradient>
+      {activity.total ? <Text style={glass.kicker}>Servicios recientes</Text> :
+        <View style={glass.card}>
+          <Text style={glass.label}>Aún no tienes servicios</Text>
+          <Text style={glass.body}>Aquí podrás seguir tus auxilios y consultar los detalles de cada uno.</Text>
+        </View>}
       {activity.recent.map(job => <View key={job.id} style={glass.card}>
         <Text style={glass.kicker}>{date(job.created_at)} · {job.providing ? 'Proveedor' : 'Cliente'}</Text>
         <Text style={glass.label}>{serviceLabels[job.service_type]} · {statusLabels[job.status]}</Text>
@@ -170,3 +202,20 @@ export function Activity() {
     <ActionButton title="Actualizar actividad" onPress={() => setRevision(n => n+1)} />
   </Page>;
 }
+
+const styles = StyleSheet.create({
+  ring: { padding: 2, borderRadius: 40 },
+  avatar: { width: 72, height: 72, borderRadius: 36, backgroundColor: '#18375D', borderColor: '#10213C', borderWidth: 3 },
+  name: { fontWeight: '800', color: color.text, letterSpacing: -0.4, fontSize: 20 },
+  since: { fontSize: 13, color: color.secondary },
+  security: { width: 46, height: 46, borderRadius: 16, backgroundColor: '#408AFF24', alignItems: 'center', justifyContent: 'center' },
+  approved: { backgroundColor: '#10B98125' },
+  state: { fontSize: 14, color: '#FFCB70' },
+  green: { color: '#69E3BF' },
+  mail: { width: 19, height: 19, tintColor: '#90CFFF' },
+  arrow: { width: 22, height: 22, tintColor: '#C5E1FF' },
+  back: { flexDirection: 'row', alignSelf: 'flex-start', alignItems: 'center', minHeight: 44, gap: 8 },
+  stats: { flexDirection: 'row', gap: 0, paddingHorizontal: 5, paddingVertical: 22 },
+  stat: { flex: 1, alignItems: 'center', gap: 4, paddingHorizontal: 3 },
+  divider: { borderLeftWidth: 1, borderColor: '#AADEFF40' },
+});
