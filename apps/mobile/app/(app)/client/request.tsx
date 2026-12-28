@@ -1,5 +1,3 @@
-import { File } from 'expo-file-system';
-import * as ImagePicker from 'expo-image-picker';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useRef, useState } from 'react';
 import { Image, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
@@ -23,6 +21,7 @@ type Photo = { uri: string; mimeType: string };
 
 async function uploadPhoto(photo: Photo, userId: string) {
   if (!supabase) throw new Error('Supabase no disponible');
+  const { File } = require('expo-file-system') as typeof import('expo-file-system');
   const file = new File(photo.uri);
   if (file.size <= 0 || file.size > maxPhotoBytes) throw new Error('Tamaño de foto inválido');
   const data = await file.arrayBuffer();
@@ -35,11 +34,13 @@ async function uploadPhoto(photo: Photo, userId: string) {
 
 export default function RequestScreen() {
   const router = useRouter();
-  const { lat, lng } = useLocalSearchParams<{ lat?: string; lng?: string }>();
+  const { lat, lng, service: initialService } = useLocalSearchParams<{ lat?: string; lng?: string; service?: string }>();
   const coordinates = readCoordinates(typeof lat === 'string' ? lat : undefined, typeof lng === 'string' ? lng : undefined);
   const userId = useSession()?.user.id;
   const [vehicle, setVehicle] = useState<VehicleType | null>(null);
-  const [service, setService] = useState<ServiceType | null>(null);
+  const [service, setService] = useState<ServiceType | null>(() =>
+    typeof initialService === 'string' && Object.hasOwn(serviceLabels, initialService) ? initialService as ServiceType : null
+  );
   const [reference, setReference] = useState('');
   const [description, setDescription] = useState('');
   const [photo, setPhoto] = useState<Photo | null>(null);
@@ -55,6 +56,8 @@ export default function RequestScreen() {
     setBusy(true);
     setMessage(null);
     try {
+      const ImagePicker = require('expo-image-picker') as typeof import('expo-image-picker');
+      const { File } = require('expo-file-system') as typeof import('expo-file-system');
       const picked = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'] });
       if (picked.canceled || !picked.assets[0]) return;
       const asset = picked.assets[0];
@@ -130,7 +133,7 @@ export default function RequestScreen() {
     return (
       <View style={styles.container}>
         <Text style={styles.label}>No encontramos un punto válido. Vuelve al mapa y elige tu ubicación.</Text>
-        <ActionButton title="Volver al mapa" onPress={() => router.replace('/(app)/home')} />
+        <ActionButton title="Volver al inicio" onPress={() => router.dismissTo('/(app)/home')} />
       </View>
     );
   }

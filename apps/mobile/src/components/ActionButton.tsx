@@ -29,10 +29,10 @@ export function ActionButton({ title, variant = 'secondary', disabled, onPress }
 
 const styles = StyleSheet.create({
   button: {
-    minHeight: 48,
+    minHeight: 50,
     paddingHorizontal: 16,
     paddingVertical: 12,
-    borderRadius: 12,
+    borderRadius: 18,
     borderWidth: 1,
     borderColor: color.border,
     backgroundColor: color.card,

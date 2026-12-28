@@ -74,12 +74,12 @@ export default function RootLayout() {
             contentStyle: { backgroundColor: color.canvas },
           }}
         >
-          <Stack.Screen name="index" options={{ headerShown: false }} />
           <Stack.Protected guard={!session}>
+            <Stack.Screen name="index" options={{ headerShown: false }} />
             <Stack.Screen name="(auth)/login" options={{ headerShown: false }} />
           </Stack.Protected>
           <Stack.Protected guard={!!session}>
-            <Stack.Screen name="(app)/home" options={{ title: 'Inicio' }} />
+            <Stack.Screen name="(app)/home" options={{ title: 'Inicio', headerShown: false }} />
             <Stack.Screen name="(app)/client/request" options={{ title: 'Pedir auxilio' }} />
             <Stack.Screen name="(app)/client/tracking/[id]" options={{ title: 'Seguimiento' }} />
             <Stack.Screen name="(app)/provider/active/[id]" options={{ title: 'Servicio Activo' }} />

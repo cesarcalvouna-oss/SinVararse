@@ -1,21 +1,37 @@
-import { useEffect, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Stack, useFocusEffect } from 'expo-router';
+import { useCallback, useEffect, useState } from 'react';
+import { ActivityIndicator, BackHandler, Pressable, StyleSheet, Text, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { ActionButton } from '../../src/components/ActionButton';
-import { ClientHome } from '../../src/components/ClientHome';
-import { ProviderHome } from '../../src/components/ProviderHome';
+import { Welcome } from '../../src/components/Welcome';
 import { ProviderInvitation } from '../../src/components/ProviderInvitation';
 import { useSession } from '../../src/lib/auth';
 import { supabase } from '../../src/lib/supabase';
 import { color } from '../../src/lib/theme';
-import { roleLabels, type Profile } from '../../src/lib/types';
+import { roleLabels, type Profile, type ServiceType } from '../../src/lib/types';
 
 export default function HomeScreen() {
   const user = useSession()?.user;
-  const userId = user?.id;
+  if (!user) return null;
+  return <AccountHome key={user.id} userId={user.id} email={user.email} />;
+}
+
+function AccountHome({ userId, email }: { userId: string; email?: string }) {
+  const [started, setStarted] = useState(false);
+  const [service, setService] = useState<ServiceType | null>(null);
   const [profile, setProfile] = useState<Pick<Profile, 'full_name' | 'role'> | null | undefined>(undefined);
   const [attempt, setAttempt] = useState(0);
   const [signingOut, setSigningOut] = useState(false);
   const [signOutError, setSignOutError] = useState(false);
+
+  useFocusEffect(useCallback(() => {
+    if (!started) return;
+    const back = BackHandler.addEventListener('hardwareBackPress', () => {
+      setStarted(false);
+      return true;
+    });
+    return () => back.remove();
+  }, [started]));
 
   useEffect(() => {
     if (!supabase || !userId) return;
@@ -69,29 +85,65 @@ export default function HomeScreen() {
     </View>
   );
 
-  if (userId && profile?.role === 'client') {
+  if (profile === undefined) {
+    return <ActivityIndicator accessibilityLabel="Cargando perfil" style={styles.loading} color={color.gold} />;
+  }
+  if (profile?.role === 'client') {
+    const accountControls = (
+      <>
+        <ProviderInvitation onActivated={() => {
+          setStarted(false);
+          setProfile({ ...profile, role: 'provider' });
+        }} />
+        {signOutControls}
+      </>
+    );
+    if (!started) {
+      return (
+        <>
+          <Stack.Screen options={{ headerShown: false }} />
+          <Welcome
+            name={profile.full_name}
+            accountControls={accountControls}
+            service={service}
+            onSelect={setService}
+            onStart={() => setStarted(true)}
+          />
+        </>
+      );
+    }
+    // Expo Go --no-dev no puede descargar fragmentos de import() en Android.
+    const { ClientHome } = require('../../src/components/ClientHome') as typeof import('../../src/components/ClientHome');
     return (
-      <ClientHome
-        userId={userId}
-        accountControls={(
-          <>
-            <ProviderInvitation onActivated={() => setProfile({ ...profile, role: 'provider' })} />
-            {signOutControls}
-          </>
-        )}
-      />
+      <>
+        <Stack.Screen options={{
+          headerShown: true,
+          title: 'Mapa de auxilio',
+          headerLeft: () => (
+            <Pressable accessibilityRole="button" hitSlop={10} onPress={() => setStarted(false)}>
+              <Text style={styles.back}>‹ Inicio</Text>
+            </Pressable>
+          ),
+        }} />
+        <ClientHome userId={userId} accountControls={accountControls} service={service} />
+      </>
     );
   }
-  if (userId && profile?.role === 'provider') {
-    return <ProviderHome userId={userId} signOutControls={signOutControls} />;
+  if (profile?.role === 'provider') {
+    const { ProviderHome } = require('../../src/components/ProviderHome') as typeof import('../../src/components/ProviderHome');
+    return (
+      <>
+        <Stack.Screen options={{ headerShown: true, headerLeft: undefined, title: 'Inicio' }} />
+        <ProviderHome userId={userId} signOutControls={signOutControls} />
+      </>
+    );
   }
 
   return (
-    <View style={styles.container}>
+    <SafeAreaView style={styles.container}>
       <View style={styles.card}>
         <Text style={styles.title}>{profile?.full_name ? `Hola, ${profile.full_name}` : 'Bienvenido a SinVararse'}</Text>
-        <Text style={styles.label}>Correo: {user?.email ?? 'No disponible'}</Text>
-        {profile === undefined && <Text style={styles.label}>Cargando perfil…</Text>}
+        <Text style={styles.label}>Correo: {email ?? 'No disponible'}</Text>
         {profile === null && (
           <>
             <Text style={styles.error}>No se pudo cargar el perfil.</Text>
@@ -104,11 +156,13 @@ export default function HomeScreen() {
         {profile && <Text style={styles.role}>Rol: {roleLabels[profile.role]}</Text>}
       </View>
       {signOutControls}
-    </View>
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
+  loading: { flex: 1 },
+  back: { color: color.gold, fontSize: 18, fontWeight: '600', marginRight: 18 },
   container: { flex: 1, padding: 24, gap: 16, backgroundColor: color.canvas },
   card: { padding: 18, gap: 10, backgroundColor: color.card, borderRadius: 16, borderWidth: 1, borderColor: color.border },
   title: { fontSize: 28, fontWeight: '700', color: color.text },
