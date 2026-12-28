@@ -17,6 +17,8 @@ export function Complaint({ jobs }: { jobs: RecentJob[] }) {
   const [busy, setBusy] = useState(false);
   const sending = useRef(false);
   const content = message.trim();
+  const count = Array.from(content).length;
+  const valid = count >= 10 && count <= 1200;
 
   function close() {
     if (sending.current) return;
@@ -28,13 +30,14 @@ export function Complaint({ jobs }: { jobs: RecentJob[] }) {
   }
 
   async function send() {
-    if (sending.current || !supabase || content.length < 10) return;
+    if (sending.current || !supabase || !valid) return;
     sending.current = true;
     setBusy(true);
     setError('');
     try {
       const { data, error } = await supabase.rpc('send_complaint', { message: content, job });
       if (error?.code === 'PT429') setError('Has enviado cinco reclamos en una hora. Inténtalo más tarde.');
+      else if (error?.code === '22023') setError('Escribe entre 10 y 1200 caracteres.');
       else if (error?.code === '42501') setError('Confirma tu correo y comprueba que el servicio sea tuyo.');
       else if (error || !data) throw Error();
       else setTicket(data);
@@ -66,10 +69,12 @@ export function Complaint({ jobs }: { jobs: RecentJob[] }) {
               <Text accessibilityRole="header" style={glass.title}>Nuevo reclamo</Text>
               <Text style={glass.body}>Solo administración verá tu mensaje y los datos de tu cuenta. No incluyas claves ni datos bancarios.</Text>
               <Text style={glass.label}>¿Qué ocurrió?</Text>
-              <TextInput accessibilityLabel="Mensaje del reclamo" multiline maxLength={1200} editable={!busy}
+              <TextInput accessibilityLabel="Mensaje del reclamo" multiline maxLength={2400} editable={!busy}
                 style={[glass.input, styles.input]} value={message} onChangeText={setMessage}
                 placeholder="Cuéntanos los detalles…" placeholderTextColor={color.muted} />
-              <Text style={styles.count}>Mínimo 10 caracteres · {message.length}/1200</Text>
+              <Text style={[styles.count, count > 1200 && glass.error]}>
+                {count > 1200 ? 'Acorta el mensaje' : 'Mínimo 10 caracteres'} · {count}/1200
+              </Text>
               {!!jobs.length && <>
                 <Text style={glass.label}>Servicio relacionado (opcional)</Text>
                 <ScrollView horizontal showsHorizontalScrollIndicator contentContainerStyle={{ gap: 8, paddingBottom: 8 }}>
@@ -86,7 +91,7 @@ export function Complaint({ jobs }: { jobs: RecentJob[] }) {
                 </ScrollView>
               </>}
               {!!error && <Text accessibilityLiveRegion="polite" style={glass.error}>{error}</Text>}
-              <ActionButton title={busy ? 'Enviando…' : 'Enviar al buzón'} variant="primary" disabled={busy || content.length < 10} onPress={() => void send()} />
+              <ActionButton title={busy ? 'Enviando…' : 'Enviar al buzón'} variant="primary" disabled={busy || !valid} onPress={() => void send()} />
               <ActionButton title="Cancelar" onPress={close} disabled={busy} />
             </>}
           </View>

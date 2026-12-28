@@ -4,7 +4,7 @@
     "slug": "sinvararse",
     "scheme": "sinvararse",
     "web": { "output": "single", "favicon": "./assets/icon.png" },
-    "version": "0.5.0",
+    "version": "0.5.1",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "dark",
     "backgroundColor": "#090B10",
@@ -15,7 +15,7 @@
     },
     "android": {
       "package": "com.sinvararse.movil",
-      "versionCode": 9,
+      "versionCode": 10,
       "allowBackup": false,
       "blockedPermissions": [
         "android.permission.RECORD_AUDIO",
