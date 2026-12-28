@@ -48,9 +48,7 @@ export default function Payments() {
         if (profile.error || payments.error || owner.error) throw Error();
         setAdmin(owner.data === true);
         const provider = profile.data.role === 'provider';
-        const result = provider ? await client.rpc('monthly_fees') :
-          await client.from('service_requests').select('id,service_type,pickup_reference')
-            .eq('client_id', id!).eq('status', 'completed').order('updated_at', { ascending: false }).limit(20);
+        const result = await client.rpc(provider ? 'monthly_fees' : 'reportable_jobs');
         if (!active) return;
         if (result.error) throw Error();
         if (provider) setFees(result.data.filter((fee: Fee) => fee.provider_id === id));
@@ -105,7 +103,7 @@ export default function Payments() {
           </View>
           <Text style={glass.label}>Pagos directos al proveedor</Text>
           {!jobs.length && <Text style={glass.body}>Aquí podrás reportar un pago cuando finalice el servicio.</Text>}
-          {jobs.filter(job => !history.some(p => p.service_id === job.id && p.state !== 'rejected')).map(job => (
+          {jobs.map(job => (
             <View key={job.id} style={glass.card}>
               <Text style={glass.label}>{serviceLabels[job.service_type]} · {job.pickup_reference}</Text>
               <Report job={job} tariff={tariff} refresh={refresh} />

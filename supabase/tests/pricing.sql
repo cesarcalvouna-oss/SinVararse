@@ -39,6 +39,7 @@ begin
     assert false;
   exception when raise_exception then assert sqlerrm like 'Tarifa modificada%'; end;
   perform set_config('request.jwt.claim.sub', customer_id, true);
+  assert public.reportable_jobs() @> jsonb_build_array(jsonb_build_object('id', job));
   begin
     perform public.admin_publish_tariff(current_id,1,1,1,1,1,1,1);
     assert false;
@@ -49,6 +50,7 @@ begin
   exception when insufficient_privilege then null; end;
   perform public.report_payment(current_id,null,'VES','annual');
   perform public.report_payment(current_id,job,'COP','service');
+  assert public.reportable_jobs() = '[]'::jsonb;
   select id into strict deposit from public.payment_history() where amount::numeric=50.13;
   select id into strict payment from public.payment_history() where amount::numeric=41000;
   assert not public.review_payment(payment,true);
@@ -63,6 +65,7 @@ begin
     assert false;
   exception when unique_violation then null; end;
   perform set_config('request.jwt.claim.sub',mechanic_id,true);
+  assert public.reportable_jobs() = '[]'::jsonb;
   assert not public.review_payment(deposit,true);
   assert public.review_payment(payment,true);
   assert not public.review_payment(payment,true);
