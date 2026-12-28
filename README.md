@@ -6,7 +6,7 @@ Las migraciones se ejecutan al configurar el proyecto, **no cada vez que inicias
 Si ya las ejecutaste o viste `already exists` (42710 o 42723), abre una consulta nueva y ejecuta
 [`supabase/verificar.sql`](supabase/verificar.sql). Solo comprueba la configuración, sin modificar datos.
 Las ocho comprobaciones cubren el esquema inicial hasta el panel exclusivo. Aplica también las
-migraciones 08–11 del paso 1 antes de usar esta versión. Si aparece **REVISAR**, usa las versiones actuales
+migraciones 08–12 del paso 1 antes de usar esta versión. Si aparece **REVISAR**, usa las versiones actuales
 del paso 1 en orden y vuelve a comprobar. Puedes repetirlas sobre la instalación de SinVararse:
 conservan las filas y vuelven a aplicar las funciones, permisos y políticas de la app.
 Si personalizaste esos permisos o políticas, compara los cambios antes de ejecutar.
@@ -14,7 +14,7 @@ Si **Seguimiento en tiempo real** sigue en **REVISAR**, comprueba que la publica
 `supabase_realtime` incluya los cambios `UPDATE`. Los scripts no cambian esa opción global.
 
 1. Abre tu proyecto de desarrollo en Supabase. En **SQL Editor → New query**, ejecuta en orden [la migración inicial](supabase/migrations/20260101000000_init_schema.sql), [cliente](supabase/migrations/20260102000000_client_flow.sql), [proveedor](supabase/migrations/20260103000000_provider_flow.sql), [invitaciones](supabase/migrations/20260104000000_provider_invitations.sql), [solicitudes y afiliación](supabase/migrations/20260106000000_request_affiliation.sql) y [panel exclusivo](supabase/migrations/20260107000000_exclusive_invitation_panel.sql). Ejecuta cada archivo en una consulta separada y omite las migraciones ya aplicadas. La 07 sustituye al panel piloto de la 05: incluso si instalaste la 05, aplica la 07 y designa al titular del panel siguiendo las instrucciones de abajo.
-   Después aplica [límites de solicitudes](supabase/migrations/20260108000000_request_limits.sql), [tarifas y pagos](supabase/migrations/20260109000000_pricing.sql), [asistencia vial](supabase/migrations/20260110000000_roadside_assistance.sql) y [servicios pendientes de pago](supabase/migrations/20260111000000_reportable_jobs.sql). Antes de la 08 resuelve cualquier caso de más de un auxilio activo por cuenta. No se cancelan solicitudes automáticamente.
+   Después aplica [límites de solicitudes](supabase/migrations/20260108000000_request_limits.sql), [tarifas y pagos](supabase/migrations/20260109000000_pricing.sql), [asistencia vial](supabase/migrations/20260110000000_roadside_assistance.sql), [servicios pendientes de pago](supabase/migrations/20260111000000_reportable_jobs.sql) y [pagos anteriores a la afiliación](supabase/migrations/20260112000000_prior_client_payments.sql). Antes de la 08 resuelve cualquier caso de más de un auxilio activo por cuenta. No se cancelan solicitudes automáticamente.
 2. Si quieres datos de ejemplo, abre otra consulta, pega [`supabase/seed.sql`](supabase/seed.sql) y pulsa **Run**. Puedes ejecutarla de nuevo sin duplicar los datos. No uses este paso en producción.
 3. En **Table Editor → public** verás las cinco tablas. Los datos de prueba no incluyen cuentas con contraseña: regístrate desde la app para probar el acceso.
 4. Copia la **Project URL** y la clave pública **publishable** desde **Connect** o los ajustes del proyecto. No uses `service_role` ni una clave secreta. Activa la confirmación de correo en Auth.

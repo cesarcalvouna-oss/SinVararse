@@ -12,7 +12,7 @@ import { serviceLabels, type ServiceType } from '../../src/lib/types';
 
 type Payment = {
   id: string; service_id: string | null; customer: string; receipt: string; amount: string; currency: Currency;
-  state: 'pending' | 'confirmed' | 'rejected'; valid_until: string | null;
+  state: 'pending' | 'confirmed' | 'rejected'; valid_until: string | null; can_review: boolean;
 };
 type Job = { id: string; service_type: ServiceType; pickup_reference: string };
 type Fee = { month: string; total_usd: string; due_usd: string; provider_id: string };
@@ -41,18 +41,21 @@ export default function Payments() {
       try {
         const [profile, payments, owner] = await Promise.all([
           client.from('profiles').select('role').eq('id', id).single(),
-          client.rpc('payment_history'),
+          client.rpc('my_payment_history'),
           client.rpc('is_invitation_admin'),
         ]);
         if (!active) return;
         if (profile.error || payments.error || owner.error) throw Error();
         setAdmin(owner.data === true);
         const provider = profile.data.role === 'provider';
-        const result = await client.rpc(provider ? 'monthly_fees' : 'reportable_jobs');
+        const [pending, monthly] = await Promise.all([
+          client.rpc('reportable_jobs'),
+          provider ? client.rpc('monthly_fees') : Promise.resolve({ data: [], error: null }),
+        ]);
         if (!active) return;
-        if (result.error) throw Error();
-        if (provider) setFees(result.data.filter((fee: Fee) => fee.provider_id === id));
-        else setJobs(result.data);
+        if (pending.error || monthly.error) throw Error();
+        setFees(monthly.data.filter((fee: Fee) => fee.provider_id === id));
+        setJobs(pending.data);
         setHistory(payments.data);
         setRole(profile.data.role);
         setError('');
@@ -101,7 +104,11 @@ export default function Payments() {
               `Vigente hasta ${new Date(annual.valid_until).toLocaleDateString('es-VE')}` : 'Tu depósito está en revisión.'}</Text>
               : <Report tariff={tariff} refresh={refresh} />}
           </View>
-          <Text style={glass.label}>Pagos directos al proveedor</Text>
+        </>
+      )}
+      {!error && (role === 'client' || jobs.length > 0) && (
+        <>
+          <Text style={glass.label}>{role === 'provider' ? 'Tus pagos como cliente' : 'Pagos directos al proveedor'}</Text>
           {!jobs.length && <Text style={glass.body}>Aquí podrás reportar un pago cuando finalice el servicio.</Text>}
           {jobs.map(job => (
             <View key={job.id} style={glass.card}>
@@ -127,7 +134,7 @@ export default function Payments() {
         <View key={p.id} style={glass.card}>
           <Text style={glass.label}>{p.service_id ? 'Servicio' : 'Suscripción'} · {money(p.amount)} {p.currency}</Text>
           <Text style={glass.body}>{status[p.state]} · {p.receipt}</Text>
-          {role === 'provider' && p.service_id && p.state === 'pending' && <>
+          {role === 'provider' && p.can_review && <>
             <Text style={glass.body}>{p.customer}</Text>
             <ActionButton disabled={busy} title="Revisar pago" onPress={() =>
               Alert.alert('¿Recibiste el pago?', `${money(p.amount)} ${p.currency} · ${p.receipt}`, [

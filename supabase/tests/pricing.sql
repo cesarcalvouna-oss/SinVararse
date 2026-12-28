@@ -103,4 +103,43 @@ begin
   exception when raise_exception then assert sqlerrm='Demasiadas solicitudes'; end;
 end;
 $$;
+reset role;
+select set_config('request.jwt.claim.sub','',true);
+insert into public.service_requests(client_id,provider_id,vehicle_type,service_type,description,pickup_lat,pickup_lng,pickup_reference,status,updated_at)
+select '30000000-0000-4000-8000-000000000002','30000000-0000-4000-8000-000000000003',
+ 'carro','grua','Prueba',7,-72,'Servicio ' || i,'completed', now() - i * interval '1 day'
+from generate_series(1,21) i;
+
+set local role authenticated;
+do $$
+declare
+  customer uuid := '30000000-0000-4000-8000-000000000002';
+  mechanic text := '30000000-0000-4000-8000-000000000003';
+  current_id uuid := (public.current_tariff()->>'id')::uuid;
+  job uuid;
+  payment uuid;
+  code text;
+begin
+  perform set_config('request.jwt.claim.sub','30000000-0000-4000-8000-000000000001',true);
+  code := public.admin_issue_invitation(customer,'customer@example.invalid','{mecanico}','{carro}',true,true);
+  perform set_config('request.jwt.claim.sub',customer::text,true);
+  assert public.redeem_provider_invitation(code) = 'activated';
+  assert jsonb_array_length(public.reportable_jobs()) = 21;
+  job := (public.reportable_jobs()->20->>'id')::uuid;
+  begin
+    perform public.report_payment(current_id,null,'USD','subscription');
+    assert false;
+  exception when insufficient_privilege then null; end;
+  perform public.report_payment(current_id,job,'USD','prior');
+  payment := (public.my_payment_history()->0->>'id')::uuid;
+  assert not (public.my_payment_history()->0->>'can_review')::boolean;
+  assert not public.review_payment(payment,true);
+  assert jsonb_array_length(public.reportable_jobs()) = 20;
+  perform set_config('request.jwt.claim.sub',mechanic,true);
+  assert (public.my_payment_history()->0->>'can_review')::boolean;
+  assert public.review_payment(payment,false);
+  perform set_config('request.jwt.claim.sub',customer::text,true);
+  assert jsonb_array_length(public.reportable_jobs()) = 21;
+end;
+$$;
 rollback;
