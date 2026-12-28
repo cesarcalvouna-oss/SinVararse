@@ -55,6 +55,7 @@ export function Welcome({ name, service, onSelect, onStart }: Props) {
                   <Pressable
                     key={id}
                     accessibilityRole="button"
+                    accessibilityState={{ selected }}
                     aria-pressed={selected}
                     onPress={() => onSelect(selected ? null : id)}
                     style={({ pressed }) => [styles.tile, selected && styles.selected, pressed && styles.pressed]}
