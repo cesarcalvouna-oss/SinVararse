@@ -4,12 +4,19 @@ import { createClient } from '@supabase/supabase-js';
 import { ArrowRight, Eye, EyeOff, LockKeyhole, LogOut, ShieldCheck } from 'lucide-react';
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { Invitations } from './Invitations';
+import { Collections, Rates } from './Finance';
 
 export function Portal({ url, publishableKey, logo }: { url: string; publishableKey: string; logo: ReactNode }) {
   const [client] = useState(() => createClient(url, publishableKey, {
+    global: {
+      fetch: (input, init) => fetch(input, {
+        ...init, signal: init?.signal ?? AbortSignal.timeout(15000),
+      }),
+    },
     auth: { persistSession: false, detectSessionInUrl: false },
   }));
   const [admin, setAdmin] = useState('');
+  const [tab, setTab] = useState('Proveedores');
   const [busy, setBusy] = useState(false);
   const [visible, setVisible] = useState(false);
   const [error, setError] = useState('');
@@ -31,7 +38,10 @@ export function Portal({ url, publishableKey, logo }: { url: string; publishable
     try {
       const { error } = await client.auth.signInWithPassword({ email, password: String(fields.get('password')) });
       if (error) {
-        setError('No pudimos iniciar sesión. Verifica tu correo, tu contraseña y tu conexión.');
+        setError(error.code === 'invalid_credentials' ? 'Correo o contraseña de SinVararse incorrectos.'
+          : error.code === 'email_not_confirmed' ? 'Confirma tu correo antes de entrar.'
+          : error.status === 429 ? 'Demasiados intentos. Espera unos minutos antes de volver a entrar.'
+          : 'No pudimos conectar con SinVararse. Comprueba tu conexión y vuelve a intentarlo.');
         return;
       }
       const result = await client.rpc('is_invitation_admin');
@@ -66,12 +76,21 @@ export function Portal({ url, publishableKey, logo }: { url: string; publishable
           ) : <div className="muted"><LockKeyhole /> Acceso privado</div>}
         </div>
       </header>
-      {admin ? <Invitations client={client} adminEmail={admin} /> : (
+      {admin ? <>
+        <nav aria-label="Panel de administrador">
+          {['Proveedores', 'Tasas y precios', 'Cobros'].map(label =>
+            <button key={label} aria-pressed={tab === label} className={tab === label ? '' : 'quiet'}
+              onClick={() => setTab(label)}>{label}</button>)}
+        </nav>
+        <div hidden={tab !== 'Proveedores'}><Invitations client={client} adminEmail={admin} /></div>
+        {tab === 'Tasas y precios' && <Rates client={client} />}
+        {tab === 'Cobros' && <Collections client={client} />}
+      </> : (
         <main className="login">
           <section>
             <div className="kicker"><ShieldCheck /> Administración</div>
-            <h1>Afiliación de proveedores</h1>
-            <p>Ingresa con tu cuenta de administrador para emitir y anular invitaciones de SinVararse.</p>
+            <h1>Panel de administrador</h1>
+            <p>Gestiona proveedores, tasas de cambio y cobros de SinVararse.</p>
             <form onSubmit={login}>
               <label>Correo electrónico
                 <input name="email" type="email" autoComplete="username" placeholder="tu@correo.com" required />

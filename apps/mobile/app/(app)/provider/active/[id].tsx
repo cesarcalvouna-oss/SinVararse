@@ -1,6 +1,9 @@
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useId, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Alert, AppState, StyleSheet, Text, View } from 'react-native';
+import { glass, Heading, Page } from '../../../../src/components/Surface';
+import { createRefreshQueue } from '../../../../src/lib/refreshQueue';
+import { realtimeFallback } from '../../../../src/lib/realtimeFallback';
 import { ActionButton } from '../../../../src/components/ActionButton';
 import { useSession } from '../../../../src/lib/auth';
 import { openGoogleMaps, openWaze, openWhatsApp } from '../../../../src/lib/externalLinks';
@@ -76,22 +79,30 @@ function ActiveService({ id, providerId }: { id: string; providerId: string }) {
     if (!supabase) return;
     const client = supabase;
     let active = true;
+    const updates = createRefreshQueue(load);
+    const fallback = realtimeFallback(updates.refresh);
+    const listener = AppState.addEventListener('change', state => {
+      if (state === 'active') void updates.refresh();
+    });
     const channel = client.channel(`provider-service:${id}:${subscriptionId}`)
       .on('postgres_changes', {
         event: 'UPDATE', schema: 'public', table: 'service_requests', filter: `id=eq.${id}`,
-      }, () => { if (active) void load(); })
-      .subscribe((status) => { if (active && status === 'SUBSCRIBED') void load(); });
-    void load();
+      }, () => { if (active) void updates.refresh(); })
+      .subscribe((status) => { if (active) fallback.status(status); });
+    void updates.refresh();
     return () => {
       active = false;
+      fallback.stop();
+      listener.remove();
+      updates.stop();
       loadVersion.current += 1;
-      void client.removeChannel(channel);
+      void client.removeChannel(channel).catch(() => undefined);
     };
   }, [id, load, subscriptionId]));
 
   const canAdvance = availability?.verification_status === 'approved' && availability.is_online;
 
-  async function advance() {
+  async function advance(recommendTowing = false) {
     if (!supabase || !request || !canAdvance || busy.current) return;
     const status = nextStatus[request.status];
     if (!status) return;
@@ -99,7 +110,8 @@ function ActiveService({ id, providerId }: { id: string; providerId: string }) {
     setSaving(true);
     setActionError(null);
     try {
-      const { data, error } = await supabase.from('service_requests').update({ status })
+      const { data, error } = await supabase.from('service_requests')
+        .update(recommendTowing ? { status, towing_recommended: true } : { status })
         .eq('id', id).eq('provider_id', providerId).eq('status', request.status).select('*').maybeSingle<ServiceRequest>();
       if (error) throw error;
       if (data) {
@@ -125,7 +137,7 @@ function ActiveService({ id, providerId }: { id: string; providerId: string }) {
   const goToPanel = () => router.dismissTo('/(app)/home');
 
   return (
-    <ScrollView contentContainerStyle={styles.container}>
+    <Page>
       {request === undefined && !loadError && <ActivityIndicator accessibilityLabel="Cargando servicio" color={color.gold} />}
       {request === null && !loadError && <Text style={styles.text}>No encontramos un servicio asignado a tu cuenta.</Text>}
       {loadError && <Text accessibilityLiveRegion="polite" style={styles.error}>{loadError}</Text>}
@@ -133,18 +145,21 @@ function ActiveService({ id, providerId }: { id: string; providerId: string }) {
       {(loadError || contactError) && <ActionButton title="Actualizar servicio" onPress={() => { void load(); }} />}
       {request && point && (
         <>
-          <Text style={styles.title}>{statusLabels[request.status]}</Text>
+          <Heading label={`${serviceLabels[request.service_type]} · ${vehicleLabels[request.vehicle_type]}`}
+            title={statusLabels[request.status]} icon={request.service_type} />
           <View style={styles.card}>
+            <Text style={glass.kicker}>Punto de encuentro</Text>
+            <Text style={glass.label}>{request.pickup_reference}</Text>
             {next && <Text style={styles.text}>Cliente: {contact?.full_name ?? (contact === undefined && !contactError ? 'Cargando…' : 'No disponible')}</Text>}
-            <Text style={styles.heading}>{vehicleLabels[request.vehicle_type]} · {serviceLabels[request.service_type]}</Text>
-            <Text style={styles.text}>Referencia: {request.pickup_reference}</Text>
             <Text style={styles.text}>{request.description}</Text>
-            <Text style={styles.text}>Coordenadas: {point.latitude.toFixed(6)}, {point.longitude.toFixed(6)}</Text>
           </View>
           {next && (
             <>
-              <ActionButton title="Abrir en Google Maps" onPress={() => { void openGoogleMaps(point).catch(showLinkError); }} />
-              <ActionButton title="Abrir en Waze" onPress={() => { void openWaze(point).catch(showLinkError); }} />
+              <ActionButton icon="route" title="Cómo llegar" onPress={() => Alert.alert('Elige tu navegador', request.pickup_reference, [
+                { text: 'Cancelar', style: 'cancel' },
+                { text: 'Google Maps', onPress: () => void openGoogleMaps(point).catch(showLinkError) },
+                { text: 'Waze', onPress: () => void openWaze(point).catch(showLinkError) },
+              ])} />
               {phone ? (
                 <ActionButton title="WhatsApp" onPress={() => {
                   void openWhatsApp(point, phone, 'Hola, soy tu proveedor de auxilio. Este es el punto de encuentro:').catch(showLinkError);
@@ -159,17 +174,23 @@ function ActiveService({ id, providerId }: { id: string; providerId: string }) {
               )}
               <ActionButton
                 variant="primary"
-                title={saving ? 'Actualizando…' : statusLabels[next]}
+                title={saving ? 'Actualizando…' : next === 'completed' ? 'Finalizar servicio' : statusLabels[next]}
                 disabled={saving || !canAdvance}
                 onPress={() => { void advance(); }}
               />
+              {request.service_type === 'mecanico' && next === 'completed' &&
+                <ActionButton title="Finalizar y recomendar grúa" disabled={saving || !canAdvance}
+                  onPress={() => Alert.alert('¿No se puede reparar aquí?',
+                    'Terminarás la visita. Solo el cliente podrá solicitar la grúa. No se hará ningún cobro automático.',
+                    [{ text: 'Volver', style: 'cancel' }, { text: 'Finalizar y recomendar', onPress: () => void advance(true) }])} />}
             </>
           )}
-          {request.status === 'completed' && <Text style={styles.success}>Servicio completado correctamente.</Text>}
+          {request.status === 'completed' && <Text style={styles.success}>{request.towing_recommended ?
+            'Visita finalizada. Recomendaste una grúa al cliente.' : 'Servicio completado correctamente.'}</Text>}
         </>
       )}
-      <ActionButton title="Volver al Panel Proveedor" onPress={goToPanel} />
-    </ScrollView>
+      {!router.canGoBack() && <ActionButton title="Volver al panel" onPress={goToPanel} />}
+    </Page>
   );
 }
 
@@ -179,10 +200,8 @@ function showLinkError() {
 
 const styles = StyleSheet.create({
   container: { flexGrow: 1, backgroundColor: color.canvas, padding: 20, gap: 12 },
-  title: { color: color.goldSoft, fontSize: 28, fontWeight: '700' },
-  heading: { color: color.text, fontSize: 18, fontWeight: '700' },
   text: { color: color.secondary, fontSize: 16 },
   error: { color: color.danger, fontSize: 16 },
   success: { color: color.success, fontSize: 18, fontWeight: '700' },
-  card: { gap: 10, borderWidth: 1, borderColor: color.border, backgroundColor: color.card, borderRadius: 14, padding: 16 },
+  card: glass.card,
 });

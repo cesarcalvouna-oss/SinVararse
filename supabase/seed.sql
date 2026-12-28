@@ -10,7 +10,7 @@ values
   ('00000000-0000-4000-8000-000000000201', 'authenticated', 'authenticated', 'proveedor1@sinvararse.invalid', '{}',
     '{"full_name":"Grúas Barrio Obrero","role":"provider"}', now(), now()),
   ('00000000-0000-4000-8000-000000000202', 'authenticated', 'authenticated', 'proveedor2@sinvararse.invalid', '{}',
-    '{"full_name":"Traslados La Concordia","role":"provider"}', now(), now()),
+    '{"full_name":"Remolques La Concordia","role":"provider"}', now(), now()),
   ('00000000-0000-4000-8000-000000000203', 'authenticated', 'authenticated', 'proveedor3@sinvararse.invalid', '{}',
     '{"full_name":"Taller Avenida Carabobo","role":"provider"}', now(), now())
 on conflict (id) do nothing;
@@ -39,7 +39,7 @@ set services = datos.services, vehicle_types = datos.vehicle_types,
   location_updated_at = now()
 from (values
   ('00000000-0000-4000-8000-000000000201'::uuid, array['grua', 'mecanico'], array['moto', 'carro', 'camioneta'], 'approved', true, 7.7724, -72.2195),
-  ('00000000-0000-4000-8000-000000000202'::uuid, array['traslado'], array['bicicleta', 'moto'], 'approved', false, 7.7525, -72.2240),
+  ('00000000-0000-4000-8000-000000000202'::uuid, array['grua'], array['bicicleta', 'moto'], 'approved', false, 7.7525, -72.2240),
   ('00000000-0000-4000-8000-000000000203'::uuid, array['mecanico'], array['moto', 'carro'], 'pending', false, 7.7682, -72.2264)
 ) as datos(id, services, vehicle_types, verification_status, is_online, lat, lng)
 where p.id = datos.id and p.location_updated_at is null;
@@ -52,7 +52,7 @@ values
   ('00000000-0000-4000-8000-000000000301', '00000000-0000-4000-8000-000000000101', null,
     'carro', 'grua', 'El carro no enciende.', 7.7704, -72.2179, 'Av. 19 de Abril, cerca de Barrio Obrero', 'open', null),
   ('00000000-0000-4000-8000-000000000302', '00000000-0000-4000-8000-000000000102', null,
-    'bicicleta', 'traslado', 'Se rompió la cadena.', 7.7530, -72.2234, 'Sector La Concordia', 'open', null),
+    'bicicleta', 'grua', 'Se rompió la cadena.', 7.7530, -72.2234, 'Sector La Concordia', 'open', null),
   ('00000000-0000-4000-8000-000000000303', '00000000-0000-4000-8000-000000000101', '00000000-0000-4000-8000-000000000201',
     'moto', 'mecanico', 'La moto se apagó en marcha.', 7.7688, -72.2257, 'Av. Carabobo', 'completed', 18.00)
 on conflict (id) do nothing;

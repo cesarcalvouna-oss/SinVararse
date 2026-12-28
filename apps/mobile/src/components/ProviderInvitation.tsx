@@ -4,6 +4,7 @@ import { useSession } from '../lib/auth';
 import { supabase } from '../lib/supabase';
 import { color } from '../lib/theme';
 import { ActionButton } from './ActionButton';
+import { glass, Heading } from './Surface';
 
 export function ProviderInvitation({ onActivated }: { onActivated: () => void }) {
   const user = useSession()?.user;
@@ -62,7 +63,7 @@ export function ProviderInvitation({ onActivated }: { onActivated: () => void })
         <KeyboardAvoidingView style={styles.overlay} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
           <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
             <View style={styles.card}>
-              <Text style={styles.title}>Activar perfil de proveedor</Text>
+              <Heading title="Activar perfil" label="Proveedores" icon="shield" />
               <Text style={styles.account}>{user?.email}</Text>
               {account === 'loading' ? (
                 <>
@@ -85,8 +86,7 @@ export function ProviderInvitation({ onActivated }: { onActivated: () => void })
                     </Text>
                   )}
                   <Text style={styles.text}>
-                    Tras aprobar la entrevista y la prueba presencial, usa el código emitido para este correo.
-                    Dura 48 horas y no es tu contraseña.
+                    Tras la entrevista y la prueba presencial, usa el código que recibiste. Vence en 48 horas.
                   </Text>
                   <Text style={styles.text}>Al activarlo, esta cuenta pasará de pedir auxilio a prestar servicios.</Text>
                   <TextInput
@@ -96,6 +96,7 @@ export function ProviderInvitation({ onActivated }: { onActivated: () => void })
                     autoCapitalize="none"
                     autoCorrect={false}
                     autoComplete="off"
+                    maxLength={128}
                     secureTextEntry
                     editable={!busy}
                     value={code}
@@ -121,12 +122,11 @@ export function ProviderInvitation({ onActivated }: { onActivated: () => void })
 }
 
 const styles = StyleSheet.create({
-  overlay: { flex: 1, backgroundColor: '#000B' },
+  overlay: { flex: 1, backgroundColor: '#010511CC' },
   container: { flexGrow: 1, justifyContent: 'center', padding: 20 },
-  card: { padding: 18, gap: 14, borderRadius: 20, backgroundColor: color.card, borderColor: color.border, borderWidth: 1 },
-  title: { fontWeight: '700', fontSize: 22, color: color.goldSoft },
+  card: { ...glass.card, backgroundColor: '#10203BF5', gap: 14, borderRadius: 30 },
   account: { fontSize: 16, fontWeight: '600', color: color.text },
   text: { fontSize: 15, lineHeight: 22, color: color.secondary },
-  input: { minHeight: 48, borderRadius: 12, backgroundColor: color.field, color: color.text, paddingHorizontal: 12 },
+  input: glass.input,
   error: { color: color.danger, fontSize: 15 },
 });

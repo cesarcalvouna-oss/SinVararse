@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ActionButton } from '../../src/components/ActionButton';
+import { Background, glass, icons } from '../../src/components/Surface';
 import { supabase } from '../../src/lib/supabase';
 import { color } from '../../src/lib/theme';
 
@@ -55,8 +56,8 @@ export default function LoginScreen() {
       setFeedback({ kind: 'error', message: 'Escribe el WhatsApp en formato internacional, por ejemplo +58414…' });
       return;
     }
-    if (isRegistration && password.length < 6) {
-      setFeedback({ kind: 'error', message: 'La contraseña debe tener al menos 6 caracteres.' });
+    if (isRegistration && password.length < 12) {
+      setFeedback({ kind: 'error', message: 'Usa al menos 12 caracteres para tu contraseña.' });
       return;
     }
 
@@ -91,6 +92,7 @@ export default function LoginScreen() {
   }
 
   return (
+    <Background>
     <SafeAreaView style={styles.safe}>
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.safe}>
         <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
@@ -101,11 +103,11 @@ export default function LoginScreen() {
               source={logoSource}
               style={styles.logo}
             />
-            <Text style={styles.kicker}>ASISTENCIA VIAL · SAN CRISTÓBAL, TÁCHIRA</Text>
-            <Text style={styles.subtitle}>Grúa, traslado y mecánico al sitio cuando más lo necesitas</Text>
+            <Text style={styles.kicker}>SAN CRISTÓBAL · TÁCHIRA</Text>
           </View>
 
-          <View style={styles.card}>
+          <View style={[glass.card, styles.card]}>
+            <Text style={glass.title}>{isRegistration ? 'Crea tu cuenta' : 'Accede a tu cuenta'}</Text>
             <View style={styles.tabs} accessibilityRole="tablist">
               <Pressable
                 accessibilityRole="tab"
@@ -181,6 +183,8 @@ export default function LoginScreen() {
             )}
 
             <Text style={styles.label}>Correo electrónico</Text>
+            <View style={styles.field}>
+            <Image source={icons.mail} style={styles.icon} />
             <TextInput
               accessibilityLabel="Correo electrónico"
               autoCapitalize="none"
@@ -192,10 +196,13 @@ export default function LoginScreen() {
               placeholder="correo@ejemplo.com"
               placeholderTextColor={color.muted}
               selectionColor={color.goldSoft}
-              style={styles.input}
+              style={styles.fieldText}
               value={email}
             />
+            </View>
             <Text style={styles.label}>Contraseña</Text>
+            <View style={styles.field}>
+            <Image source={icons.lock} style={styles.icon} />
             <TextInput
               accessibilityLabel="Contraseña"
               autoCapitalize="none"
@@ -203,13 +210,14 @@ export default function LoginScreen() {
               editable={!submitting}
               keyboardAppearance="dark"
               onChangeText={setPassword}
-              placeholder="••••••••"
+              placeholder={isRegistration ? 'Mínimo 12 caracteres' : '••••••••'}
               placeholderTextColor={color.muted}
               secureTextEntry
               selectionColor={color.goldSoft}
-              style={styles.input}
+              style={styles.fieldText}
               value={password}
             />
+            </View>
 
             {feedback && (
               <Text accessibilityLiveRegion="polite" style={[styles.feedback, feedback.kind === 'error' && styles.error]}>
@@ -228,27 +236,23 @@ export default function LoginScreen() {
         </ScrollView>
       </KeyboardAvoidingView>
     </SafeAreaView>
+    </Background>
   );
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: color.canvas },
-  container: { flexGrow: 1, justifyContent: 'center', padding: 20, gap: 18, backgroundColor: color.canvas },
-  hero: { alignItems: 'center', gap: 10, paddingTop: 8 },
+  safe: { flex: 1 },
+  container: { width: '100%', maxWidth: 520, alignSelf: 'center', flexGrow: 1, justifyContent: 'center', padding: 20, gap: 26 },
+  hero: { alignItems: 'center', gap: 12, paddingTop: 8 },
   logo: {
     width: 225,
     height: 76,
   },
   kicker: { fontSize: 12, fontWeight: '700', letterSpacing: 1.5, color: color.goldSoft, textAlign: 'center' },
-  subtitle: { fontSize: 14, color: color.muted, textAlign: 'center', maxWidth: 300 },
-  card: {
-    gap: 12,
-    padding: 20,
-    borderRadius: 26,
-    borderWidth: 1,
-    borderColor: color.border,
-    backgroundColor: color.card,
-  },
+  card: { padding: 20, gap: 13, borderRadius: 30 },
+  field: { ...glass.input, ...glass.row, paddingVertical: 0 },
+  icon: { width: 20, height: 20, tintColor: '#72BFFF' },
+  fieldText: { flex: 1, color: color.text, fontSize: 16, minHeight: 50 },
   tabs: {
     flexDirection: 'row',
     backgroundColor: color.elevated,
@@ -259,20 +263,11 @@ const styles = StyleSheet.create({
     marginBottom: 4,
   },
   tab: { flex: 1, paddingVertical: 10, borderRadius: 14, alignItems: 'center' },
-  activeTab: { backgroundColor: color.gold },
+  activeTab: { backgroundColor: '#254672' },
   tabText: { fontSize: 15, fontWeight: '600', color: color.secondary },
-  activeTabText: { color: color.ink, fontWeight: '700' },
+  activeTabText: { color: color.text, fontWeight: '700' },
   label: { fontSize: 14, fontWeight: '600', color: color.secondary },
-  input: {
-    minHeight: 48,
-    borderWidth: 1,
-    borderColor: color.border,
-    backgroundColor: color.field,
-    borderRadius: 16,
-    paddingHorizontal: 14,
-    fontSize: 16,
-    color: color.text,
-  },
+  input: glass.input,
   providerLink: { padding: 12, borderRadius: 12, backgroundColor: color.elevated },
   providerText: { fontSize: 15, fontWeight: '600', color: color.goldSoft, textAlign: 'center' },
   instructions: { color: color.secondary, lineHeight: 21 },

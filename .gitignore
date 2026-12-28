@@ -7,3 +7,10 @@ next-env.d.ts
 *.tsbuildinfo
 dist/
 .DS_Store
+apps/mobile/android/
+apps/mobile/ios/
+*.keystore
+*.jks
+*.p12
+*.apk
+*.aab

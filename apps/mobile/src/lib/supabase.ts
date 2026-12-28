@@ -1,6 +1,9 @@
 import 'react-native-url-polyfill/auto';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { createClient, processLock } from '@supabase/supabase-js';
+import { createClient } from '@supabase/supabase-js';
+import * as SecureStore from 'expo-secure-store';
+import { Platform } from 'react-native';
+import { encryptedSessionStorage } from './sessionStorage';
 
 function getProjectUrl(value: string | undefined) {
   try {
@@ -14,16 +17,26 @@ function getProjectUrl(value: string | undefined) {
 
 const url = getProjectUrl(process.env.EXPO_PUBLIC_SUPABASE_URL);
 const anonKey = process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY?.trim();
+const storage = Platform.OS === 'web' ? undefined : encryptedSessionStorage({
+  getItem: SecureStore.getItemAsync,
+  setItem: SecureStore.setItemAsync,
+  removeItem: SecureStore.deleteItemAsync,
+}, AsyncStorage);
 
 export const supabase =
   url && anonKey
     ? createClient(url, anonKey, {
+        global: {
+          fetch: (input, init) => fetch(input, {
+            ...init,
+            signal: init?.signal ?? AbortSignal.timeout(String(input).includes('/storage/v1/') ? 45000 : 15000),
+          }),
+        },
         auth: {
-          storage: AsyncStorage,
+          storage,
           autoRefreshToken: true,
           persistSession: true,
           detectSessionInUrl: false,
-          lock: processLock,
         },
       })
     : null;

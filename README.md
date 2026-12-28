@@ -5,7 +5,8 @@
 Las migraciones se ejecutan al configurar el proyecto, **no cada vez que inicias la app**.
 Si ya las ejecutaste o viste `already exists` (42710 o 42723), abre una consulta nueva y ejecuta
 [`supabase/verificar.sql`](supabase/verificar.sql). Solo comprueba la configuración, sin modificar datos.
-Si las ocho filas dicen **OK**, pasa al paso 4. Si aparece **REVISAR**, usa las versiones actuales
+Las ocho comprobaciones cubren el esquema inicial hasta el panel exclusivo. Aplica también las
+migraciones 08–12 del paso 1 antes de usar esta versión. Si aparece **REVISAR**, usa las versiones actuales
 del paso 1 en orden y vuelve a comprobar. Puedes repetirlas sobre la instalación de SinVararse:
 conservan las filas y vuelven a aplicar las funciones, permisos y políticas de la app.
 Si personalizaste esos permisos o políticas, compara los cambios antes de ejecutar.
@@ -13,6 +14,7 @@ Si **Seguimiento en tiempo real** sigue en **REVISAR**, comprueba que la publica
 `supabase_realtime` incluya los cambios `UPDATE`. Los scripts no cambian esa opción global.
 
 1. Abre tu proyecto de desarrollo en Supabase. En **SQL Editor → New query**, ejecuta en orden [la migración inicial](supabase/migrations/20260101000000_init_schema.sql), [cliente](supabase/migrations/20260102000000_client_flow.sql), [proveedor](supabase/migrations/20260103000000_provider_flow.sql), [invitaciones](supabase/migrations/20260104000000_provider_invitations.sql), [solicitudes y afiliación](supabase/migrations/20260106000000_request_affiliation.sql) y [panel exclusivo](supabase/migrations/20260107000000_exclusive_invitation_panel.sql). Ejecuta cada archivo en una consulta separada y omite las migraciones ya aplicadas. La 07 sustituye al panel piloto de la 05: incluso si instalaste la 05, aplica la 07 y designa al titular del panel siguiendo las instrucciones de abajo.
+   Después aplica [límites de solicitudes](supabase/migrations/20260108000000_request_limits.sql), [tarifas y pagos](supabase/migrations/20260109000000_pricing.sql), [asistencia vial](supabase/migrations/20260110000000_roadside_assistance.sql), [servicios pendientes de pago](supabase/migrations/20260111000000_reportable_jobs.sql) y [pagos anteriores a la afiliación](supabase/migrations/20260112000000_prior_client_payments.sql). Antes de la 08 resuelve cualquier caso de más de un auxilio activo por cuenta. No se cancelan solicitudes automáticamente.
 2. Si quieres datos de ejemplo, abre otra consulta, pega [`supabase/seed.sql`](supabase/seed.sql) y pulsa **Run**. Puedes ejecutarla de nuevo sin duplicar los datos. No uses este paso en producción.
 3. En **Table Editor → public** verás las cinco tablas. Los datos de prueba no incluyen cuentas con contraseña: regístrate desde la app para probar el acceso.
 4. Copia la **Project URL** y la clave pública **publishable** desde **Connect** o los ajustes del proyecto. No uses `service_role` ni una clave secreta. Activa la confirmación de correo en Auth.
@@ -40,14 +42,20 @@ Si **Seguimiento en tiempo real** sigue en **REVISAR**, comprueba que la publica
 
 Si Expo Go muestra `Failed to download remote update`, comprueba que Metro sigue activo y escanea su QR actual. Para evitar cortes del túnel usa `npm start` en la misma red local. Para probar sin herramientas de desarrollo y con una descarga más ligera, usa `npm run pilot`. Expo Go no es una instalación independiente.
 
-## Panel de afiliación
+## Panel de administrador
 
 1. Usa una cuenta de SinVararse con correo confirmado. En SQL Editor ejecuta [`supabase/crear_admin.sql`](supabase/crear_admin.sql) reemplazando el correo de ejemplo por el de esa cuenta. Solo esa cuenta puede operar el panel. El permiso exige que coincidan el identificador de usuario y el correo confirmado. No cambia el rol móvil ni da acceso global. Repetir el paso para otra cuenta sustituye al titular anterior.
 2. Para ejecutar el panel localmente usa Node.js 24, entra en `apps/admin` y ejecuta `npm ci`. Configura `EXPO_PUBLIC_SUPABASE_URL` (HTTPS) y `EXPO_PUBLIC_SUPABASE_ANON_KEY` (clave `sb_publishable_…`) del mismo proyecto en el entorno o en `.env.local`. Ejecuta `npm run build` y `npm start`. Abre `http://localhost:3000`. En un servidor remoto usa HTTPS.
 3. Entra con la cuenta administrativa. La sesión del panel se guarda solo en memoria. Al recargar deberás iniciar sesión de nuevo.
 4. Verifica en persona la identidad y el correo confirmado del aspirante. Tras la entrevista y la prueba práctica, busca la cuenta, elige **únicamente** los servicios y vehículos aprobados y confirma ambas evaluaciones. Cada servicio aplica a todos los vehículos marcados.
 5. Pulsa **Generar código** y entrégalo en privado. Solo se muestra al emitirlo. Es válido por 48 horas para esa cuenta; emitir otro sustituye al anterior. El panel muestra la última invitación de las 20 cuentas más recientes. Puedes anular una invitación vigente desde la lista. Anular no desactiva a un proveedor ya afiliado.
-6. En el teléfono, el aspirante entra en **Inicio → Afiliarme como proveedor**, pega el código y pulsa **Activar como proveedor**. Si tiene solicitudes activas debe terminarlas antes. El perfil cambia de cliente a proveedor y empieza desconectado. Los proveedores pendientes del piloto también pueden canjear el código; los aprobados conservan su acceso.
+6. En el teléfono, el aspirante entra en **Mi cuenta → Afiliarme como proveedor**, pega el código y pulsa **Activar como proveedor**. Si tiene solicitudes activas debe terminarlas antes. El perfil cambia de cliente a proveedor y empieza desconectado. Los proveedores pendientes del piloto también pueden canjear el código; los aprobados conservan su acceso.
+
+**Grúa o remolque** es un solo servicio para vehículos, no pasajeros. Verifica el equipo para cada categoría autorizada antes de marcar grúa especializada. La base exige esa aprobación para camiones, camionetas y ruedas bloqueadas o de estado desconocido. Los códigos anteriores no la conceden. Un mecánico en sitio puede finalizar su visita recomendando una grúa: el cliente decide si envía una nueva solicitud.
+
+En **Tasas y precios** publica los valores de 1 USD en VES y COP. El día cambia a medianoche en Venezuela; si la tasa vence solo se admite reportar en USD. Los precios y el porcentaje son opcionales y se conservan al actualizar las tasas. El precio y la comisión se fijan al reportar el pago, no al pedir auxilio.
+
+En **Mi cuenta → Pagos y calculadora** el cliente reporta un pago externo con su referencia. El panel confirma los depósitos anuales tras comprobar el ingreso y liquida las comisiones mensuales. Los proveedores revisan sus pagos directos en la app. No hay transferencias, validación bancaria ni descuentos automáticos por suscripción.
 
 El panel gestiona invitaciones, no evalúa candidatos automáticamente ni almacena documentos. Solo como alternativa administrativa, se puede emitir desde SQL Editor con [`supabase/invitar_proveedor.sql`](supabase/invitar_proveedor.sql). No compartas el acceso a Supabase con los aspirantes.
 
@@ -57,6 +65,6 @@ En una base **de desarrollo** ya migrada, las [pruebas de invitaciones](supabase
 
 El panel también funciona como un único HTML en Chrome. Incluye su interfaz y dependencias, pero necesita internet para conectarse directamente a Supabase. Usa la misma cuenta, autenticación y permisos que el panel web.
 
-1. Para configurar la conexión automáticamente, desde la raíz, con la CLI de Supabase autenticada, ejecuta `supabase functions deploy panel-config --project-ref TU_PROYECTO --no-verify-jwt`. Solo esta función de configuración es pública: entrega la clave **publishable** predeterminada del proyecto antes del inicio de sesión. No consulta usuarios ni emite invitaciones. Sin esta función, usa **Configurar manualmente** y pega solo la clave `sb_publishable_…` cada vez que abras el archivo.
-2. En `apps/admin`, ejecuta `npm ci` y `npm run portable -- TU_PROYECTO`. Sustituye `TU_PROYECTO` en ambos comandos por el identificador de 20 caracteres, no la URL ni una clave.
+1. Para abrir directamente el inicio de sesión, exporta en el entorno `EXPO_PUBLIC_SUPABASE_URL` y `EXPO_PUBLIC_SUPABASE_ANON_KEY` del proyecto. El HTML incluye esa configuración pública y no oculta su contenido: usa únicamente una clave **publishable**, nunca una clave de servidor. Si no la incluyes, el panel intenta consultar la función `panel-config` y, si no está disponible, pide la clave pública manualmente.
+2. En `apps/admin`, ejecuta `npm ci` y `npm run portable -- TU_PROYECTO`. Sustituye `TU_PROYECTO` por el identificador de 20 caracteres, no la URL ni una clave.
 3. Abre `dist/index.html` directamente en Chrome o publica únicamente `dist` en un alojamiento estático con HTTPS. No modifiques ni minifiques el HTML al subirlo: el navegador verifica la integridad del script. Distribuye el archivo por un canal de confianza y reemplázalo al actualizar el panel.

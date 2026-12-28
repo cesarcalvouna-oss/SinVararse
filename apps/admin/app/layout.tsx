@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import './styles.css';
 
 export const metadata = {
-  title: 'SinVararse · Afiliación de proveedores',
+  title: 'SinVararse · Panel de administrador',
   robots: { index: false, follow: false },
 };
 

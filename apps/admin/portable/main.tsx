@@ -3,14 +3,16 @@ import { createRoot } from 'react-dom/client';
 import { Portal } from '../app/Portal';
 
 declare const SUPABASE_ORIGIN: string;
+declare const PUBLIC_CONFIG: string;
 const logoUrl = (document.getElementById('logo') as HTMLLinkElement).href;
 
 function PortablePanel() {
-  const [key, setKey] = useState('');
+  const [key, setKey] = useState(() => atob(PUBLIC_CONFIG));
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
+    if (key) return;
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 12000);
     async function connect() {
@@ -32,7 +34,7 @@ function PortablePanel() {
     }
     void connect();
     return () => { clearTimeout(timeout); controller.abort(); };
-  }, [attempt]);
+  }, [attempt, key]);
 
   if (key) {
     return <Portal url={SUPABASE_ORIGIN} publishableKey={key}
@@ -54,11 +56,11 @@ function PortablePanel() {
               <form onSubmit={event => {
                 event.preventDefault();
                 const value = new FormData(event.currentTarget).get('publicKey');
-                if (typeof value === 'string' && value.startsWith('sb_publishable_')) setKey(value);
+                if (typeof value === 'string' && value.trim().startsWith('sb_publishable_')) setKey(value.trim());
               }}>
                 <p>Usa solo la clave pública de SinVararse de Supabase → Settings → API Keys. No se guarda al cerrar.</p>
                 <label>Clave pública (publishable)
-                  <input name="publicKey" required pattern="sb_publishable_.+" placeholder="sb_publishable_…"
+                  <input name="publicKey" required pattern="\s*sb_publishable_\S+\s*" placeholder="sb_publishable_…"
                     autoCapitalize="none" autoComplete="off" spellCheck={false} />
                 </label>
                 <button>Continuar</button>

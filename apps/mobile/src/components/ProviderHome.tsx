@@ -2,8 +2,10 @@ import type { RealtimeChannel } from '@supabase/supabase-js';
 import * as Location from 'expo-location';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useRef, useState, type ReactNode } from 'react';
-import { ActivityIndicator, RefreshControl, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
+import { ActivityIndicator, Alert, AppState, RefreshControl, StyleSheet, Switch, Text, View } from 'react-native';
+import { glass, Heading, Page } from './Surface';
 import { createRefreshQueue } from '../lib/refreshQueue';
+import { realtimeFallback } from '../lib/realtimeFallback';
 import { supabase } from '../lib/supabase';
 import { color } from '../lib/theme';
 import { serviceLabels, statusLabels, vehicleLabels, type ServiceRequest } from '../lib/types';
@@ -21,9 +23,9 @@ type ProviderProfile = {
   current_lng: number | null;
 };
 type RequestCard = Pick<ServiceRequest,
-  'id' | 'status' | 'vehicle_type' | 'service_type' | 'pickup_reference' | 'description' | 'pickup_lat' | 'pickup_lng'>;
+  'id' | 'status' | 'vehicle_type' | 'service_type' | 'pickup_reference' | 'description' | 'pickup_lat' | 'pickup_lng' | 'needs_crane' | 'wheels'>;
 
-const requestFields = 'id, status, vehicle_type, service_type, pickup_reference, description, pickup_lat, pickup_lng';
+const requestFields = 'id, status, vehicle_type, service_type, pickup_reference, description, pickup_lat, pickup_lng, needs_crane, wheels';
 const activeStatuses = ['accepted', 'on_the_way', 'arrived'];
 const broadcastTopic = 'provider-open-requests';
 
@@ -103,7 +105,10 @@ export function ProviderHome({ userId, signOutControls }: { userId: string; sign
 
   useFocusEffect(useCallback(() => {
     void load();
-    return () => { loadVersion.current += 1; };
+    const listener = AppState.addEventListener('change', state => {
+      if (state === 'active') void load();
+    });
+    return () => { listener.remove(); loadVersion.current += 1; };
   }, [load]));
 
   useFocusEffect(useCallback(() => {
@@ -112,6 +117,7 @@ export function ProviderHome({ userId, signOutControls }: { userId: string; sign
     let active = true;
     let channel: RealtimeChannel | undefined;
     const updates = createRefreshQueue(load);
+    const fallback = realtimeFallback(updates.refresh);
     setRealtimeOffline(false);
 
     async function subscribe() {
@@ -123,12 +129,13 @@ export function ProviderHome({ userId, signOutControls }: { userId: string; sign
         .subscribe((status) => {
           if (!active) return;
           setRealtimeOffline(status !== 'SUBSCRIBED');
-          if (status === 'SUBSCRIBED') void updates.refresh();
+          fallback.status(status);
         });
     }
     void subscribe().catch(() => { if (active) setRealtimeOffline(true); });
     return () => {
       active = false;
+      fallback.stop();
       updates.stop();
       if (channel) lastUnsubscribe.current = client.removeChannel(channel).catch(() => undefined);
     };
@@ -217,8 +224,7 @@ export function ProviderHome({ userId, signOutControls }: { userId: string; sign
   }
 
   return (
-    <ScrollView
-      contentContainerStyle={styles.container}
+    <Page
       refreshControl={(
         <RefreshControl
           refreshing={refreshing}
@@ -229,9 +235,8 @@ export function ProviderHome({ userId, signOutControls }: { userId: string; sign
         />
       )}
     >
-      <Text style={styles.title}>Panel Proveedor</Text>
+      <Heading title="Panel de proveedor" label={profile?.city || 'SinVararse'} icon="shield" />
       {!profile && !loadError && <ActivityIndicator accessibilityLabel="Cargando perfil de proveedor" color={color.gold} />}
-      {profile && <Text style={styles.text}>{profile.city}</Text>}
       {profile?.verification_status === 'pending' && (
         <View style={styles.card}>
           <Text style={styles.highlight}>Tu cuenta está en revisión</Text>
@@ -247,7 +252,10 @@ export function ProviderHome({ userId, signOutControls }: { userId: string; sign
       )}
       {approved && (
         <View style={[styles.card, styles.availability]}>
-          <Text style={[styles.heading, online && styles.online]}>{online ? 'En línea' : 'Desconectado'}</Text>
+          <View style={{ flex: 1, gap: 4 }}>
+            <Text style={[styles.heading, online && styles.online]}>{online ? 'En línea' : 'Desconectado'}</Text>
+            <Text style={glass.body}>{online ? 'Recibiendo solicitudes' : 'Activa tu disponibilidad'}</Text>
+          </View>
           <Switch
             accessibilityLabel="Disponibilidad del proveedor"
             trackColor={{ false: color.border, true: color.gold }}
@@ -270,23 +278,34 @@ export function ProviderHome({ userId, signOutControls }: { userId: string; sign
       ))}
       {online && profile && (
         <>
-          <Text style={styles.heading}>Solicitudes abiertas</Text>
+          <Text style={glass.kicker}>Solicitudes abiertas · {open.length}</Text>
           {realtimeOffline && <Text style={styles.error}>Sin conexión en tiempo real. Desliza para actualizar.</Text>}
           {!profile.services.length || !profile.vehicle_types.length ? (
             <Text style={styles.text}>Aún no hay servicios o vehículos configurados para tu cuenta.</Text>
           ) : !open.length && !loadError ? (
-            <Text style={styles.text}>No hay solicitudes compatibles por ahora.</Text>
+            <View style={glass.card}><Text style={glass.body}>No hay solicitudes compatibles por ahora.</Text></View>
           ) : null}
           {open.map((request) => (
             <View key={request.id} style={styles.card}>
-              <Text style={styles.heading}>{serviceLabels[request.service_type]} · {vehicleLabels[request.vehicle_type]}</Text>
-              <Text style={styles.text}>{request.pickup_reference}</Text>
+              <Heading label={vehicleLabels[request.vehicle_type]} title={serviceLabels[request.service_type]} icon={request.service_type} />
+              {request.service_type === 'grua' && <>
+                <Text style={glass.kicker}>{request.needs_crane ? 'Grúa especializada requerida' : 'Remolque sujeto a evaluación'}</Text>
+                <Text style={glass.body}>{request.wheels === 'blocked' ? 'Ruedas bloqueadas.' :
+                  request.wheels === 'free' ? 'El cliente indica que las ruedas giran.' : 'Estado de ruedas desconocido.'}
+                  {' '}Verifica peso, frenos, dirección, transmisión y capacidad del equipo antes de aceptar.</Text>
+              </>}
+              <Text style={glass.label}>{request.pickup_reference}</Text>
               <Text style={styles.text}>{request.description}</Text>
               <ActionButton
                 variant="primary"
                 title={acceptingId === request.id ? 'Aceptando…' : 'Aceptar servicio'}
                 disabled={acceptingId !== null || changingOnline}
-                onPress={() => { void accept(request.id); }}
+                onPress={() => {
+                  if (request.service_type !== 'grua') return void accept(request.id);
+                  Alert.alert('¿Tienes el equipo adecuado?', 'Confirma la capacidad de tu equipo. No remolques si hay dudas de seguridad.', [
+                    { text: 'Volver', style: 'cancel' }, { text: 'Confirmar y aceptar', onPress: () => void accept(request.id) },
+                  ]);
+                }}
               />
             </View>
           ))}
@@ -294,19 +313,17 @@ export function ProviderHome({ userId, signOutControls }: { userId: string; sign
       )}
       <LastClientService userId={userId} />
       {signOutControls}
-    </ScrollView>
+    </Page>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flexGrow: 1, padding: 20, gap: 12, backgroundColor: color.canvas },
-  title: { color: color.text, fontSize: 28, fontWeight: '700' },
   heading: { color: color.text, fontSize: 18, fontWeight: '700' },
   highlight: { color: color.goldSoft, fontSize: 18, fontWeight: '700' },
   rejected: { color: color.danger, fontSize: 18, fontWeight: '700' },
   text: { color: color.secondary, fontSize: 16 },
   error: { color: color.danger, fontSize: 16 },
-  card: { gap: 10, borderWidth: 1, borderColor: color.border, backgroundColor: color.card, borderRadius: 14, padding: 16 },
+  card: glass.card,
   online: { color: color.success },
   availability: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   assigned: { borderColor: color.goldDeep, backgroundColor: color.elevated },

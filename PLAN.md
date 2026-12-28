@@ -2,8 +2,7 @@
 
 ## 1. Objetivo del MVP
 Aplicación móvil **Android-first** para conectar conductores y ciclistas varados en **San Cristóbal, Táchira (Venezuela)** con proveedores verificados de:
-- **Grúa**
-- **Traslado**
+- **Grúa o remolque del vehículo averiado**, sin transporte de pasajeros.
 - **Mecánico al sitio**
 
 Tipos de vehículo soportados: `bicicleta`, `moto`, `carro`, `camioneta`, `camion`.
@@ -66,7 +65,8 @@ auxilio-vial-tachira/
 - `client_id` (uuid, FK → `profiles.id`)
 - `provider_id` (uuid, FK → `profiles.id`, nullable)
 - `vehicle_type` (enum: `bicicleta`, `moto`, `carro`, `camioneta`, `camion`)
-- `service_type` (enum: `grua`, `traslado`, `mecanico`)
+- `service_type`: `grua` o `mecanico` (`traslado` solo para registros históricos).
+- `towing_recommended`: al terminar una visita el mecánico puede recomendar grúa. Solo el cliente solicita el segundo servicio.
 - `description` (text)
 - `photo_url` (text, nullable)
 - `pickup_lat` (double precision)
