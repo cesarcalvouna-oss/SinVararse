@@ -36,7 +36,7 @@ function distanceOrder(request: RequestCard, latitude: number, longitude: number
     * Math.sin((request.pickup_lng - longitude) * toRadians / 2) ** 2;
 }
 
-export function ProviderHome({ userId }: { userId: string }) {
+export function ProviderHome({ userId, verify }: { userId: string; verify?: () => void }) {
   const router = useRouter();
   const [profile, setProfile] = useState<ProviderProfile | null>(null);
   const [assigned, setAssigned] = useState<RequestCard[]>([]);
@@ -236,8 +236,9 @@ export function ProviderHome({ userId }: { userId: string }) {
       )}
     >
       <Heading title="Panel de proveedor" label={profile?.city || 'SinVararse'} icon="shield" />
+      {verify && <ActionButton title="Verificar identidad para nuevos servicios" icon="shield" onPress={verify} />}
       {!profile && !loadError && <ActivityIndicator accessibilityLabel="Cargando perfil de proveedor" color={color.gold} />}
-      {profile?.verification_status === 'pending' && (
+      {!verify && profile?.verification_status === 'pending' && (
         <View style={styles.card}>
           <Text style={styles.highlight}>Tu cuenta está en revisión</Text>
           <Text style={styles.text}>Después de la entrevista y la prueba presencial, activa tu perfil con tu invitación.</Text>
@@ -250,11 +251,11 @@ export function ProviderHome({ userId }: { userId: string }) {
           <Text style={styles.text}>No puedes ponerte en línea. Consulta con el equipo de SinVararse.</Text>
         </View>
       )}
-      {approved && (
+      {approved && (!verify || assigned.length > 0 || online) && (
         <View style={[styles.card, styles.availability]}>
           <View style={{ flex: 1, gap: 4 }}>
             <Text style={[styles.heading, online && styles.online]}>{online ? 'En línea' : 'Desconectado'}</Text>
-            <Text style={glass.body}>{online ? 'Recibiendo solicitudes' : 'Activa tu disponibilidad'}</Text>
+            <Text style={glass.body}>{verify ? 'Solo servicios ya asignados' : online ? 'Recibiendo solicitudes' : 'Activa tu disponibilidad'}</Text>
           </View>
           <Switch
             accessibilityLabel="Disponibilidad del proveedor"
@@ -276,7 +277,7 @@ export function ProviderHome({ userId }: { userId: string }) {
           <ActionButton variant="primary" title="Abrir Servicio Activo" onPress={() => openActive(request.id)} />
         </View>
       ))}
-      {online && profile && (
+      {!verify && online && profile && (
         <>
           <Text style={glass.kicker}>Solicitudes abiertas · {open.length}</Text>
           {realtimeOffline && <Text style={styles.error}>Sin conexión en tiempo real. Desliza para actualizar.</Text>}

@@ -122,11 +122,11 @@ function AccountHome({ userId, email }: { userId: string; email?: string }) {
       </Account>;
     } else if (tab === 'Actividad') content = <Activity />;
     else if (tab === 'Pagos') content = <Payments />;
-    else if (tab === 'Verificación' || (profile.role === 'provider' && !verified)) {
+    else if (tab === 'Verificación') {
       content = <Verification identity={identity} refresh={() => setRevision(n => n+1)} />;
     } else if (profile.role === 'provider') {
       const { ProviderHome } = require('../../src/components/ProviderHome') as typeof import('../../src/components/ProviderHome');
-      content = <ProviderHome userId={userId} />;
+      content = <ProviderHome userId={userId} verify={verified ? undefined : verify} />;
     } else if (started) {
       const { ClientHome } = require('../../src/components/ClientHome') as typeof import('../../src/components/ClientHome');
       content = <ClientHome userId={userId} service={service} verify={verified ? undefined : verify} />;
