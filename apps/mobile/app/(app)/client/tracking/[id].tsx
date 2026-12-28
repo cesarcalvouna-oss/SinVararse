@@ -1,6 +1,7 @@
+import { Alert } from '../../../../src/lib/alerts';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, Alert, AppState, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, AppState, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { Page, Heading, glass } from '../../../../src/components/Surface';
 import { ActionButton } from '../../../../src/components/ActionButton';
 import { useSession } from '../../../../src/lib/auth';

@@ -1,7 +1,8 @@
+import { Alert } from '../lib/alerts';
 import * as Location from 'expo-location';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Alert, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { PickupMap } from './PickupMap';
 import { glass, Heading, Page } from './Surface';
 import { openGoogleMaps, openWhatsApp, type Coordinates } from '../lib/externalLinks';
@@ -13,9 +14,9 @@ import { ActionButton } from './ActionButton';
 const activeStatuses = ['open', 'accepted', 'on_the_way', 'arrived'];
 type RequestSummary = Pick<ServiceRequest, 'id' | 'status' | 'service_type'>;
 
-type Props = { userId: string; service: ServiceType | null };
+type Props = { userId: string; service: ServiceType | null; verify?: () => void };
 
-export function ClientHome({ userId, service }: Props) {
+export function ClientHome({ userId, service, verify }: Props) {
   const router = useRouter();
   const { height } = useWindowDimensions();
   const [pin, setPin] = useState<Coordinates | null>(null);
@@ -126,7 +127,8 @@ export function ClientHome({ userId, service }: Props) {
           setGpsAttempt(n => n + 1);
         }} />
       )}
-      {!requests.length && <ActionButton
+      {!requests.length && verify && <ActionButton title="Verificar identidad para pedir auxilio" icon="shield" onPress={verify} />}
+      {!requests.length && !verify && <ActionButton
         variant="primary"
         title="Pedir Auxilio"
         disabled={!pin}

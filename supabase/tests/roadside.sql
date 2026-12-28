@@ -8,6 +8,11 @@ insert into sinvararse_private.invitation_owner(user_id,confirmed_email)
 values ('40000000-0000-4000-8000-000000000001','admin@example.invalid')
 on conflict (singleton) do update set user_id=excluded.user_id,confirmed_email=excluded.confirmed_email;
 
+insert into sinvararse_private.identity_checks (user_id,state) values
+  ('40000000-0000-4000-8000-000000000002','approved'),
+  ('40000000-0000-4000-8000-000000000003','approved'),
+  ('40000000-0000-4000-8000-000000000004','approved');
+
 set local role authenticated;
 do $$
 declare

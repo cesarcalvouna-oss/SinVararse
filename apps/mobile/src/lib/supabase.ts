@@ -17,7 +17,7 @@ function getProjectUrl(value: string | undefined) {
 
 const url = getProjectUrl(process.env.EXPO_PUBLIC_SUPABASE_URL);
 const anonKey = process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY?.trim();
-const storage = Platform.OS === 'web' ? undefined : encryptedSessionStorage({
+const storage = Platform.OS === 'web' ? (typeof window === 'undefined' ? undefined : window.sessionStorage) : encryptedSessionStorage({
   getItem: SecureStore.getItemAsync,
   setItem: SecureStore.setItemAsync,
   removeItem: SecureStore.deleteItemAsync,
@@ -29,7 +29,7 @@ export const supabase =
         global: {
           fetch: (input, init) => fetch(input, {
             ...init,
-            signal: init?.signal ?? AbortSignal.timeout(String(input).includes('/storage/v1/') ? 45000 : 15000),
+            signal: init?.signal ?? AbortSignal.timeout(/storage\/v1|submit_identity/.test(String(input)) ? 45000 : 15000),
           }),
         },
         auth: {

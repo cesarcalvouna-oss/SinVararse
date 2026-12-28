@@ -43,3 +43,10 @@ const html = `<!doctype html>
 <script>${script}</script></body></html>`;
 await mkdir('dist', { recursive: true });
 await writeFile('dist/index.html', html);
+await writeFile('dist/_headers', `/*
+  Cache-Control: no-store
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: no-referrer
+  X-Frame-Options: DENY
+  Content-Security-Policy: frame-ancestors 'none'
+`);

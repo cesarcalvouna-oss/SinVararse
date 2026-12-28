@@ -1,7 +1,5 @@
 import { LinearGradient } from 'expo-linear-gradient';
-import { useState, type ReactNode } from 'react';
 import { Image, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
 import { color } from '../lib/theme';
 import { serviceLabels, type ServiceType } from '../lib/types';
 
@@ -12,41 +10,19 @@ const services = [
 
 type Props = {
   name: string | null;
-  accountControls: ReactNode;
   service: ServiceType | null;
   onSelect: (service: ServiceType | null) => void;
   onStart: () => void;
 };
 
-export function Welcome({ name, accountControls, service, onSelect, onStart }: Props) {
-  const [showAccount, setShowAccount] = useState(false);
+export function Welcome({ name, service, onSelect, onStart }: Props) {
   const { width, height } = useWindowDimensions();
-  const compact = width < 360 || height < 710;
+  const compact = width < 360 || height < 850;
   const firstName = name?.trim().split(/\s+/, 1)[0];
 
   return (
-    <SafeAreaView style={styles.safe}>
       <View style={styles.page}>
         <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={[styles.content, compact && styles.compact]}>
-          <View style={styles.header}>
-            <Image accessibilityLabel="SinVararse" source={require('../../assets/brand.png')} style={[styles.brand, compact && styles.smallBrand]} resizeMode="contain" />
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Mi cuenta"
-              accessibilityState={{ expanded: showAccount }}
-              onPress={() => setShowAccount(open => !open)}
-              style={[styles.account, showAccount && styles.selected]}
-            >
-              <Image source={require('../../assets/user.png')} style={styles.user} />
-            </Pressable>
-          </View>
-          {showAccount && (
-            <View style={styles.controls}>
-              <Text style={styles.heading}>{name?.trim() || 'Mi cuenta'}</Text>
-              {accountControls}
-            </View>
-          )}
-
           <LinearGradient
             colors={['#2AAFFF', '#18386E', '#332843', '#FFAA20']}
             start={{ x: 0, y: 0 }} end={{ x: 1, y: 0.8 }}
@@ -80,7 +56,7 @@ export function Welcome({ name, accountControls, service, onSelect, onStart }: P
                     style={({ pressed }) => [styles.tile, selected && styles.selected, pressed && styles.pressed]}
                   >
                     <LinearGradient
-                      colors={selected ? ['#684000', '#241704'] : ['#102B50', '#0B101B']}
+                      colors={selected ? ['#684000', '#241704'] : ['#22548A99', '#0B162980']}
                       style={[styles.service, compact && styles.smallService]}
                     >
                       <Image source={icon} style={[styles.icon, compact && styles.smallIcon]} />
@@ -94,7 +70,7 @@ export function Welcome({ name, accountControls, service, onSelect, onStart }: P
             </View>
           </View>
 
-          <LinearGradient start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} colors={['#102648', '#0C111E']} style={[styles.tip, compact && styles.smallTip]}>
+          <LinearGradient start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} colors={['#1A396FA8', '#0C111E90']} style={[styles.tip, compact && styles.smallTip]}>
             <View style={styles.badge}>
               <Image source={require('../../assets/shield.png')} style={styles.shield} />
             </View>
@@ -122,21 +98,13 @@ export function Welcome({ name, accountControls, service, onSelect, onStart }: P
           </Pressable>
         </View>
       </View>
-    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: '#05070D' },
   page: { flex: 1, width: '100%', maxWidth: 540, alignSelf: 'center' },
   content: { flexGrow: 1, gap: 22, justifyContent: 'space-evenly', paddingHorizontal: 18, paddingVertical: 14 },
   compact: { gap: 12, paddingVertical: 6 },
-  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  brand: { width: '55%', maxWidth: 200, aspectRatio: 3 },
-  smallBrand: { maxWidth: 150 },
-  account: { width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center', backgroundColor: color.elevated, borderWidth: 1, borderColor: '#304264' },
-  user: { width: 23, height: 23, tintColor: color.text },
-  controls: { gap: 10 },
   frame: { padding: 1.5, borderRadius: 30 },
   hero: { overflow: 'hidden', borderRadius: 29, backgroundColor: color.elevated },
   art: { position: 'absolute', width: '100%', height: '100%', top: 0 },
@@ -167,9 +135,9 @@ const styles = StyleSheet.create({
   tipText: { flex: 1, gap: 4 },
   tipTitle: { fontSize: 16, color: color.text, fontWeight: '700' },
   detail: { fontSize: 14, color: color.secondary, lineHeight: 20 },
-  bottom: { paddingHorizontal: 18, paddingTop: 10, paddingBottom: 16 },
+  bottom: { paddingHorizontal: 18, paddingTop: 10, paddingBottom: 8 },
   smallBottom: { paddingVertical: 7 },
-  start: { borderRadius: 24, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', minHeight: 62, gap: 12, paddingVertical: 12 },
+  start: { borderRadius: 24, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', minHeight: 55, gap: 12, paddingVertical: 12 },
   startLabel: { color: color.ink, fontSize: 21, fontWeight: '800' },
   arrow: { width: 25, height: 25, tintColor: color.ink },
   pressed: { opacity: 0.78 },

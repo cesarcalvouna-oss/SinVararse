@@ -19,12 +19,12 @@ const photoTypes: Readonly<Record<string, string>> = {
   'image/heif': 'heif',
   'image/gif': 'gif',
 };
-type Photo = { uri: string; mimeType: string };
+type Photo = { file?: globalThis.File; uri: string; mimeType: string };
 
 async function uploadPhoto(photo: Photo, userId: string) {
   if (!supabase) throw new Error('Supabase no disponible');
   const { File } = require('expo-file-system') as typeof import('expo-file-system');
-  const file = new File(photo.uri);
+  const file = photo.file ?? new File(photo.uri);
   if (file.size <= 0 || file.size > maxPhotoBytes) throw new Error('Tamaño de foto inválido');
   const data = await file.arrayBuffer();
   if (data.byteLength <= 0 || data.byteLength > maxPhotoBytes) throw new Error('Tamaño de foto inválido');
@@ -67,7 +67,7 @@ export default function RequestScreen() {
       const picked = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'] });
       if (picked.canceled || !picked.assets[0]) return;
       const asset = picked.assets[0];
-      const file = new File(asset.uri);
+      const file = asset.file ?? new File(asset.uri);
       const size = asset.fileSize ?? file.size;
       const mimeType = asset.mimeType || file.type;
       if (size <= 0 || size > maxPhotoBytes) {
@@ -78,7 +78,7 @@ export default function RequestScreen() {
         setMessage('No se admite ese formato de imagen. Prueba con JPG o PNG.');
         return;
       }
-      setPhoto({ uri: asset.uri, mimeType });
+      setPhoto({ file: asset.file, uri: asset.uri, mimeType });
       setPhotoPath(null);
       setPhotoFailed(false);
     } catch {
@@ -128,7 +128,8 @@ export default function RequestScreen() {
       }).select('id').single<Pick<ServiceRequest, 'id'>>();
 
       if (error || !data) {
-        setMessage(error?.code === '23505' ? 'Ya tienes una solicitud activa. Vuelve al mapa para verla.'
+        setMessage(error?.code === '42501' ? 'Verifica tu identidad antes de pedir auxilio.'
+          : error?.code === '23505' ? 'Ya tienes una solicitud activa. Vuelve al mapa para verla.'
           : error?.code === 'P0001' ? 'Has enviado varias solicitudes. Espera unos minutos antes de reintentar.'
           : 'No pudimos confirmar el envío. Vuelve al mapa para comprobar si ya está activa.');
         return;

@@ -28,6 +28,10 @@ begin
 end;
 $$;
 
+insert into sinvararse_private.identity_checks (user_id,state) values
+  ('10000000-0000-4000-8000-000000000001','approved'),
+  ('10000000-0000-4000-8000-000000000002','approved');
+
 set local role authenticated;
 set local request.jwt.claim.sub = '10000000-0000-4000-8000-000000000002';
 do $$

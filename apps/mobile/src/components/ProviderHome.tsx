@@ -1,8 +1,9 @@
+import { Alert } from '../lib/alerts';
 import type { RealtimeChannel } from '@supabase/supabase-js';
 import * as Location from 'expo-location';
 import { useFocusEffect, useRouter } from 'expo-router';
-import { useCallback, useRef, useState, type ReactNode } from 'react';
-import { ActivityIndicator, Alert, AppState, RefreshControl, StyleSheet, Switch, Text, View } from 'react-native';
+import { useCallback, useRef, useState } from 'react';
+import { ActivityIndicator, AppState, RefreshControl, StyleSheet, Switch, Text, View } from 'react-native';
 import { glass, Heading, Page } from './Surface';
 import { createRefreshQueue } from '../lib/refreshQueue';
 import { realtimeFallback } from '../lib/realtimeFallback';
@@ -10,7 +11,6 @@ import { supabase } from '../lib/supabase';
 import { color } from '../lib/theme';
 import { serviceLabels, statusLabels, vehicleLabels, type ServiceRequest } from '../lib/types';
 import { ActionButton } from './ActionButton';
-import { LastClientService } from './LastClientService';
 import { ProviderInvitation } from './ProviderInvitation';
 
 type ProviderProfile = {
@@ -36,7 +36,7 @@ function distanceOrder(request: RequestCard, latitude: number, longitude: number
     * Math.sin((request.pickup_lng - longitude) * toRadians / 2) ** 2;
 }
 
-export function ProviderHome({ userId, signOutControls }: { userId: string; signOutControls: ReactNode }) {
+export function ProviderHome({ userId }: { userId: string }) {
   const router = useRouter();
   const [profile, setProfile] = useState<ProviderProfile | null>(null);
   const [assigned, setAssigned] = useState<RequestCard[]>([]);
@@ -311,8 +311,6 @@ export function ProviderHome({ userId, signOutControls }: { userId: string; sign
           ))}
         </>
       )}
-      <LastClientService userId={userId} />
-      {signOutControls}
     </Page>
   );
 }
