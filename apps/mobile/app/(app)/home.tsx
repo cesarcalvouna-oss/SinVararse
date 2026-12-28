@@ -1,10 +1,13 @@
-import { Stack, useFocusEffect, useRouter } from 'expo-router';
+import { useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, BackHandler, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, BackHandler, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ActionButton } from '../../src/components/ActionButton';
 import { Welcome } from '../../src/components/Welcome';
-import { LastClientService } from '../../src/components/LastClientService';
+import { Account, Activity, Verification, type Identity } from '../../src/components/Account';
+import { Background } from '../../src/components/Surface';
+import { Dock, TopBar, type Tab } from '../../src/components/Navigation';
+import Payments from '../../src/components/Payments';
 import { ProviderInvitation } from '../../src/components/ProviderInvitation';
 import { useSession } from '../../src/lib/auth';
 import { supabase } from '../../src/lib/supabase';
@@ -18,22 +21,41 @@ export default function HomeScreen() {
 }
 
 function AccountHome({ userId, email }: { userId: string; email?: string }) {
-  const router = useRouter();
+  const [tab, setTab] = useState<Tab>('Inicio');
+  const [reviewing, setReviewing] = useState(false);
+  const [identity, setIdentity] = useState<Identity>('unavailable');
+  const [revision, setRevision] = useState(0);
+  function refreshIdentity() {
+    setRevision(n => n + 1);
+  }
+  function navigate(next: Tab) {
+    setStarted(false);
+    setReviewing(false);
+    setTab(next);
+    if (next === 'Perfil') refreshIdentity();
+  }
+  useFocusEffect(useCallback(() => {
+    let active = true;
+    void supabase?.rpc('my_identity').then(({ data, error }) => {
+      if (active) setIdentity(error || !data ? 'unavailable' : data);
+    });
+    return () => { active = false; };
+  }, [revision]));
   const [started, setStarted] = useState(false);
   const [service, setService] = useState<ServiceType | null>(null);
-  const [profile, setProfile] = useState<Pick<Profile, 'full_name' | 'role'> | null | undefined>(undefined);
+  const [profile, setProfile] = useState<Profile | null | undefined>(undefined);
   const [attempt, setAttempt] = useState(0);
   const [signingOut, setSigningOut] = useState(false);
   const [signOutError, setSignOutError] = useState(false);
 
   useFocusEffect(useCallback(() => {
-    if (!started) return;
+    if (!started && tab === 'Inicio') return;
     const back = BackHandler.addEventListener('hardwareBackPress', () => {
-      setStarted(false);
+      navigate(reviewing ? 'Perfil' : 'Inicio');
       return true;
     });
     return () => back.remove();
-  }, [started]));
+  }, [started, tab, reviewing]));
 
   useEffect(() => {
     if (!supabase || !userId) return;
@@ -44,10 +66,10 @@ function AccountHome({ userId, email }: { userId: string; email?: string }) {
       try {
         const { data, error } = await client
           .from('profiles')
-          .select('full_name, role')
+          .select('id,full_name,role,created_at,phone_whatsapp')
           .eq('id', userId)
           .abortSignal(AbortSignal.timeout(12000))
-          .maybeSingle<Pick<Profile, 'full_name' | 'role'>>();
+          .maybeSingle<Profile>();
         if (active) setProfile(error ? null : data);
       } catch {
         if (active) setProfile(null);
@@ -74,7 +96,6 @@ function AccountHome({ userId, email }: { userId: string; email?: string }) {
 
   const signOutControls = (
     <View style={styles.signOut}>
-      <ActionButton title="Pagos y calculadora" onPress={() => router.push('/(app)/payments')} />
       {signOutError && (
         <Text accessibilityLiveRegion="polite" style={styles.error}>
           No pudimos cerrar la sesión. Inténtalo de nuevo.
@@ -91,56 +112,39 @@ function AccountHome({ userId, email }: { userId: string; email?: string }) {
   if (profile === undefined) {
     return <ActivityIndicator accessibilityLabel="Cargando perfil" style={styles.loading} color={color.gold} />;
   }
-  if (profile?.role === 'client') {
-    const accountControls = (
-      <>
-        <LastClientService userId={userId} />
-        <ProviderInvitation onActivated={() => {
-          setStarted(false);
+  if (profile && profile.role !== 'admin') {
+    const verified = identity === 'approved';
+    let content;
+    if (tab === 'Perfil' && reviewing) {
+      content = <Verification identity={identity} refresh={refreshIdentity} back={() => navigate('Perfil')} />;
+    } else if (tab === 'Perfil') {
+      content = <Account profile={profile} email={email} identity={identity}
+        openVerification={() => setReviewing(true)}
+        rename={full_name => setProfile({ ...profile, full_name })}>
+        {profile.role === 'client' && verified && <ProviderInvitation onActivated={() => {
           setProfile({ ...profile, role: 'provider' });
-        }} />
+          navigate('Inicio');
+        }} />}
         {signOutControls}
-      </>
-    );
-    if (!started) {
-      return (
-        <>
-          <Stack.Screen options={{ headerShown: false }} />
-          <Welcome
-            name={profile.full_name}
-            accountControls={accountControls}
-            service={service}
-            onSelect={setService}
-            onStart={() => setStarted(true)}
-          />
-        </>
-      );
+      </Account>;
+    } else if (tab === 'Actividad') content = <Activity />;
+    else if (tab === 'Pagos') content = <Payments />;
+    else if (profile.role === 'provider') {
+      const { ProviderHome } = require('../../src/components/ProviderHome') as typeof import('../../src/components/ProviderHome');
+      content = <ProviderHome userId={userId} verified={verified} refreshIdentity={refreshIdentity} />;
+    } else if (started) {
+      const { ClientHome } = require('../../src/components/ClientHome') as typeof import('../../src/components/ClientHome');
+      content = <ClientHome userId={userId} service={service} verified={verified} />;
+    } else {
+      content = <Welcome name={profile.full_name} service={service} onSelect={setService} onStart={() => setStarted(true)} />;
     }
-    // Expo Go --no-dev no puede descargar fragmentos de import() en Android.
-    const { ClientHome } = require('../../src/components/ClientHome') as typeof import('../../src/components/ClientHome');
-    return (
-      <>
-        <Stack.Screen options={{
-          headerShown: true,
-          title: 'Mapa de auxilio',
-          headerLeft: () => (
-            <Pressable accessibilityRole="button" hitSlop={10} onPress={() => setStarted(false)}>
-              <Text style={styles.back}>‹ Inicio</Text>
-            </Pressable>
-          ),
-        }} />
-        <ClientHome userId={userId} service={service} />
-      </>
-    );
-  }
-  if (profile?.role === 'provider') {
-    const { ProviderHome } = require('../../src/components/ProviderHome') as typeof import('../../src/components/ProviderHome');
-    return (
-      <>
-        <Stack.Screen options={{ headerShown: true, headerLeft: undefined, title: 'Inicio' }} />
-        <ProviderHome userId={userId} signOutControls={signOutControls} />
-      </>
-    );
+    return <Background>
+      <SafeAreaView style={{ flex: 1 }}>
+        <TopBar />
+        {content}
+        <Dock tab={tab} navigate={navigate} />
+      </SafeAreaView>
+    </Background>;
   }
 
   return (
@@ -166,7 +170,6 @@ function AccountHome({ userId, email }: { userId: string; email?: string }) {
 
 const styles = StyleSheet.create({
   loading: { flex: 1 },
-  back: { color: color.gold, fontSize: 18, fontWeight: '600', marginRight: 18 },
   container: { flex: 1, padding: 24, gap: 16, backgroundColor: color.canvas },
   card: { padding: 18, gap: 10, backgroundColor: color.card, borderRadius: 16, borderWidth: 1, borderColor: color.border },
   title: { fontSize: 28, fontWeight: '700', color: color.text },

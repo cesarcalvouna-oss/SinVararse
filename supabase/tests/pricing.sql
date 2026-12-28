@@ -11,6 +11,10 @@ insert into public.service_requests(id,client_id,provider_id,vehicle_type,servic
 values ('30000000-0000-4000-8000-000000000004','30000000-0000-4000-8000-000000000002',
  '30000000-0000-4000-8000-000000000003','carro','grua','Prueba',7,-72,'Prueba','completed');
 
+insert into sinvararse_private.identity_checks (user_id,state) values
+  ('30000000-0000-4000-8000-000000000002','approved'),
+  ('30000000-0000-4000-8000-000000000003','approved');
+
 set local role authenticated;
 do $$
 declare

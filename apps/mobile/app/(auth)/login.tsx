@@ -137,7 +137,7 @@ export default function LoginScreen() {
 
             {isRegistration && (
               <>
-                <Text style={styles.label}>Registro de clientes · Sin invitación</Text>
+                <Text style={styles.label}>Registro libre · Cédula y selfie obligatorias para pedir o prestar auxilio.</Text>
                 <Pressable
                   accessibilityRole="button"
                   accessibilityState={{ expanded: showProviderInfo }}
@@ -148,8 +148,8 @@ export default function LoginScreen() {
                 </Pressable>
                 {showProviderInfo && (
                   <Text style={styles.instructions}>
-                    Crea tu cuenta y confirma tu correo. Después de aprobar la entrevista y la prueba presencial,
-                    recibirás un código personal de SinVararse. Ingresa con esa cuenta y ve a Inicio → Afiliarme como proveedor.
+                    Confirma tu correo y verifica tu identidad. Después de aprobar la entrevista y la prueba presencial,
+                    recibirás un código personal de SinVararse. Ingresa con esa cuenta y ve a Perfil → Afiliarme como proveedor.
                   </Text>
                 )}
                 <Text style={styles.label}>Nombre completo</Text>

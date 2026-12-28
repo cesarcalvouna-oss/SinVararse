@@ -1,7 +1,8 @@
+import { Alert } from '../lib/alerts';
 import * as Location from 'expo-location';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Alert, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { PickupMap } from './PickupMap';
 import { glass, Heading, Page } from './Surface';
 import { openGoogleMaps, openWhatsApp, type Coordinates } from '../lib/externalLinks';
@@ -13,9 +14,9 @@ import { ActionButton } from './ActionButton';
 const activeStatuses = ['open', 'accepted', 'on_the_way', 'arrived'];
 type RequestSummary = Pick<ServiceRequest, 'id' | 'status' | 'service_type'>;
 
-type Props = { userId: string; service: ServiceType | null };
+type Props = { userId: string; service: ServiceType | null; verified: boolean };
 
-export function ClientHome({ userId, service }: Props) {
+export function ClientHome({ userId, service, verified }: Props) {
   const router = useRouter();
   const { height } = useWindowDimensions();
   const [pin, setPin] = useState<Coordinates | null>(null);
@@ -108,7 +109,7 @@ export function ClientHome({ userId, service }: Props) {
   }
 
   return (
-    <Page>
+    <Page embedded>
       <Heading label={service ? serviceLabels[service] : 'Punto de encuentro'} title="¿Dónde necesitas auxilio?" icon={service ?? 'pin'} />
       <View style={styles.mapFrame}>
         <View style={{ height: Math.min(330, Math.max(195, height * 0.35)) }}>
@@ -126,7 +127,8 @@ export function ClientHome({ userId, service }: Props) {
           setGpsAttempt(n => n + 1);
         }} />
       )}
-      {!requests.length && <ActionButton
+      {!requests.length && !verified && <Text style={glass.body}>Para pedir auxilio, revisa tu identidad en Perfil.</Text>}
+      {!requests.length && verified && <ActionButton
         variant="primary"
         title="Pedir Auxilio"
         disabled={!pin}

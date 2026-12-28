@@ -4,6 +4,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, AppState, StyleSheet, Text, View } from 'react-native';
 import { SessionContext } from '../src/lib/auth';
+import { AssistanceProvider } from '../src/lib/assistance';
 import { supabase } from '../src/lib/supabase';
 import { color } from '../src/lib/theme';
 
@@ -63,6 +64,7 @@ export default function RootLayout() {
 
   return (
     <SessionContext.Provider value={session}>
+      <AssistanceProvider key={session?.user.id} userId={session?.user.id}>
       <StatusBar style="light" />
       <ThemeProvider value={navigationTheme}>
         <Stack
@@ -80,13 +82,13 @@ export default function RootLayout() {
           </Stack.Protected>
           <Stack.Protected guard={!!session}>
             <Stack.Screen name="(app)/home" options={{ title: 'Inicio', headerShown: false }} />
-            <Stack.Screen name="(app)/payments" options={{ title: 'Mi cuenta' }} />
             <Stack.Screen name="(app)/client/request" options={{ title: 'Pedir auxilio' }} />
             <Stack.Screen name="(app)/client/tracking/[id]" options={{ title: 'Seguimiento' }} />
             <Stack.Screen name="(app)/provider/active/[id]" options={{ title: 'Servicio Activo' }} />
           </Stack.Protected>
         </Stack>
       </ThemeProvider>
+      </AssistanceProvider>
     </SessionContext.Provider>
   );
 }

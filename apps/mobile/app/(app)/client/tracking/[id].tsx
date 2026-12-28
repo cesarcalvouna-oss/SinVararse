@@ -1,9 +1,12 @@
+import { Alert } from '../../../../src/lib/alerts';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, Alert, AppState, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, AppState, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { Page, Heading, glass } from '../../../../src/components/Surface';
 import { ActionButton } from '../../../../src/components/ActionButton';
 import { useSession } from '../../../../src/lib/auth';
+import { useAssistance } from '../../../../src/lib/assistance';
+import { webPermission, enableWebReminder } from '../../../../src/lib/reminder';
 import { callPhone, openWhatsApp } from '../../../../src/lib/externalLinks';
 import { createRefreshQueue } from '../../../../src/lib/refreshQueue';
 import { realtimeFallback } from '../../../../src/lib/realtimeFallback';
@@ -25,6 +28,8 @@ export default function TrackingScreen() {
 
 function RequestTracking({ id, clientId }: { id: string; clientId: string }) {
   const router = useRouter();
+  const { started, finished } = useAssistance();
+  const [offer, setOffer] = useState(() => webPermission() === 'default');
   const [request, setRequest] = useState<ServiceRequest | null | undefined>(undefined);
   const [error, setError] = useState(false);
   const [offline, setOffline] = useState(false);
@@ -38,6 +43,7 @@ function RequestTracking({ id, clientId }: { id: string; clientId: string }) {
       const { data, error } = await supabase.rpc('cancel_open_request', { request_uuid: id });
       if (error) throw error;
       if (!data) Alert.alert('La solicitud ya no está abierta', 'Revisa su estado actual.');
+      else finished(id);
     } catch {
       Alert.alert('No pudimos confirmar la cancelación', 'Comprueba el seguimiento antes de volver a intentar.');
     } finally {
@@ -58,7 +64,11 @@ function RequestTracking({ id, clientId }: { id: string; clientId: string }) {
           .abortSignal(AbortSignal.timeout(12000)).maybeSingle<ServiceRequest>();
         if (!active) return;
         setError(Boolean(queryError));
-        if (!queryError) setRequest(data);
+        if (!queryError) {
+          setRequest(data);
+          if (!data || data.status === 'completed' || data.status === 'cancelled') finished(id);
+          else started(id);
+        }
       } catch {
         if (active) setError(true);
       }
@@ -85,11 +95,12 @@ function RequestTracking({ id, clientId }: { id: string; clientId: string }) {
       appState.remove();
       void client.removeChannel(channel).catch(() => undefined);
     };
-  }, [clientId, id, revision]));
+  }, [clientId, id, revision, started, finished]));
 
   const currentStep = request ? steps.indexOf(request.status) : -1;
   return (
     <Page>
+      {!router.canGoBack() && <ActionButton title="Volver a Inicio" onPress={() => router.replace('/(app)/home')} />}
       {request === undefined && !error && <ActivityIndicator accessibilityLabel="Cargando solicitud" color={color.gold} />}
       {request === null && !error && <Text style={styles.text}>No encontramos esta solicitud.</Text>}
       {error && <Text style={styles.error}>No pudimos actualizar la solicitud.</Text>}
@@ -98,6 +109,11 @@ function RequestTracking({ id, clientId }: { id: string; clientId: string }) {
       {request && (
         <>
           <Heading label={serviceLabels[request.service_type]} title={statusLabels[request.status]} icon={request.service_type} />
+          {offer && request.status !== 'completed' && request.status !== 'cancelled' &&
+            <ActionButton title="Avisarme al salir de la pestaña" onPress={async () => {
+              setOffer(false);
+              if (!await enableWebReminder()) Alert.alert('No se activaron los avisos', 'Puedes volver al seguimiento desde Inicio.');
+            }} />}
           {request.towing_recommended && request.status === 'completed' && (
             <View style={glass.card}>
               <Text style={glass.label}>El mecánico recomienda una grúa</Text>

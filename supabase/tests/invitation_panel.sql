@@ -6,6 +6,9 @@ insert into sinvararse_private.invitation_owner (user_id, confirmed_email)
 values ('20000000-0000-4000-8000-000000000001', 'admin@prueba.invalid')
 on conflict (singleton) do update set user_id = excluded.user_id, confirmed_email = excluded.confirmed_email;
 
+insert into sinvararse_private.identity_checks (user_id,state) values
+  ('20000000-0000-4000-8000-000000000002','approved');
+
 set local role authenticated;
 set local request.jwt.claim.sub = '20000000-0000-4000-8000-000000000002';
 do $$
@@ -83,7 +86,7 @@ begin
 end;
 $$;
 reset role;
--- Una invitación emitida por un operador de SQL sigue siendo válida para el titular.
+-- Una invitación externa no evita la revisión de identidad.
 do $$
 begin
   perform set_config('test.external', sinvararse_private.invitar_proveedor(
@@ -94,8 +97,11 @@ set local role authenticated;
 do $$
 begin
   assert public.is_invitation_admin();
-  assert public.redeem_provider_invitation(current_setting('test.external')) = 'activated';
-  assert public.redeem_provider_invitation(current_setting('test.external')) = 'invalid';
+  begin
+    perform public.redeem_provider_invitation(current_setting('test.external'));
+    assert false;
+  exception when insufficient_privilege then null; end;
+  assert (select role='client' from public.profiles where id=auth.uid());
 end;
 $$;
 reset role;

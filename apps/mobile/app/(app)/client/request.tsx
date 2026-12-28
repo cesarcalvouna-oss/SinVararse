@@ -1,10 +1,11 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Image, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { Page, Heading, glass } from '../../../src/components/Surface';
 import { Prices, useTariff } from '../../../src/components/Prices';
 import { ActionButton } from '../../../src/components/ActionButton';
 import { useSession } from '../../../src/lib/auth';
+import { useAssistance } from '../../../src/lib/assistance';
 import { readCoordinates } from '../../../src/lib/externalLinks';
 import { supabase } from '../../../src/lib/supabase';
 import { color } from '../../../src/lib/theme';
@@ -19,12 +20,12 @@ const photoTypes: Readonly<Record<string, string>> = {
   'image/heif': 'heif',
   'image/gif': 'gif',
 };
-type Photo = { uri: string; mimeType: string };
+type Photo = { file?: globalThis.File; uri: string; mimeType: string };
 
 async function uploadPhoto(photo: Photo, userId: string) {
   if (!supabase) throw new Error('Supabase no disponible');
   const { File } = require('expo-file-system') as typeof import('expo-file-system');
-  const file = new File(photo.uri);
+  const file = photo.file ?? new File(photo.uri);
   if (file.size <= 0 || file.size > maxPhotoBytes) throw new Error('Tamaño de foto inválido');
   const data = await file.arrayBuffer();
   if (data.byteLength <= 0 || data.byteLength > maxPhotoBytes) throw new Error('Tamaño de foto inválido');
@@ -35,6 +36,7 @@ async function uploadPhoto(photo: Photo, userId: string) {
 }
 
 export default function RequestScreen() {
+  const { started } = useAssistance();
   const { tariff } = useTariff();
   const router = useRouter();
   const { lat, lng, service: initialService, vehicle: previousVehicle } =
@@ -50,6 +52,9 @@ export default function RequestScreen() {
   const [wheels, setWheels] = useState<Wheels | null>(null);
   const [description, setDescription] = useState('');
   const [photo, setPhoto] = useState<Photo | null>(null);
+  useEffect(() => () => {
+    if (photo?.uri.startsWith('blob:')) URL.revokeObjectURL(photo.uri);
+  }, [photo]);
   const [photoPath, setPhotoPath] = useState<string | null>(null);
   const [photoFailed, setPhotoFailed] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
@@ -58,6 +63,7 @@ export default function RequestScreen() {
 
   async function choosePhoto() {
     if (inProgress.current) return;
+    let unusedUri: string | undefined;
     inProgress.current = true;
     setBusy(true);
     setMessage(null);
@@ -67,7 +73,8 @@ export default function RequestScreen() {
       const picked = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'] });
       if (picked.canceled || !picked.assets[0]) return;
       const asset = picked.assets[0];
-      const file = new File(asset.uri);
+      unusedUri = asset.uri;
+      const file = asset.file ?? new File(asset.uri);
       const size = asset.fileSize ?? file.size;
       const mimeType = asset.mimeType || file.type;
       if (size <= 0 || size > maxPhotoBytes) {
@@ -78,12 +85,14 @@ export default function RequestScreen() {
         setMessage('No se admite ese formato de imagen. Prueba con JPG o PNG.');
         return;
       }
-      setPhoto({ uri: asset.uri, mimeType });
+      setPhoto({ file: asset.file, uri: asset.uri, mimeType });
+      unusedUri = undefined;
       setPhotoPath(null);
       setPhotoFailed(false);
     } catch {
       setMessage('No pudimos abrir la foto. Puedes enviar la solicitud sin foto.');
     } finally {
+      if (unusedUri?.startsWith('blob:')) URL.revokeObjectURL(unusedUri);
       setBusy(false);
       inProgress.current = false;
     }
@@ -128,11 +137,13 @@ export default function RequestScreen() {
       }).select('id').single<Pick<ServiceRequest, 'id'>>();
 
       if (error || !data) {
-        setMessage(error?.code === '23505' ? 'Ya tienes una solicitud activa. Vuelve al mapa para verla.'
+        setMessage(error?.code === '42501' ? 'Verifica tu identidad antes de pedir auxilio.'
+          : error?.code === '23505' ? 'Ya tienes una solicitud activa. Vuelve al mapa para verla.'
           : error?.code === 'P0001' ? 'Has enviado varias solicitudes. Espera unos minutos antes de reintentar.'
           : 'No pudimos confirmar el envío. Vuelve al mapa para comprobar si ya está activa.');
         return;
       }
+      started(data.id);
       router.replace({ pathname: '/(app)/client/tracking/[id]', params: { id: data.id } });
     } catch {
       setMessage('No pudimos enviar la solicitud. Revisa tu conexión e inténtalo de nuevo.');

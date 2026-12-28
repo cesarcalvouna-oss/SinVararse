@@ -1,14 +1,15 @@
+import { Alert } from '../lib/alerts';
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { Alert, Text, TextInput, View } from 'react-native';
-import { ActionButton } from '../../src/components/ActionButton';
-import { CurrencyPicker, Prices, useTariff } from '../../src/components/Prices';
-import { glass, Heading, Page } from '../../src/components/Surface';
-import { useSession } from '../../src/lib/auth';
-import { money, quote, type Currency, type Tariff } from '../../src/lib/money';
-import { supabase } from '../../src/lib/supabase';
-import { color } from '../../src/lib/theme';
-import { serviceLabels, type ServiceType } from '../../src/lib/types';
+import { Text, TextInput, View } from 'react-native';
+import { ActionButton } from './ActionButton';
+import { CurrencyPicker, Prices, useTariff } from './Prices';
+import { glass, Heading, Page } from './Surface';
+import { useSession } from '../lib/auth';
+import { money, quote, type Currency, type Tariff } from '../lib/money';
+import { supabase } from '../lib/supabase';
+import { color } from '../lib/theme';
+import { serviceLabels, type ServiceType } from '../lib/types';
 
 type Payment = {
   id: string; service_id: string | null; customer: string; receipt: string; amount: string; currency: Currency;
@@ -81,7 +82,7 @@ export default function Payments() {
   const annual = history.find(p => !p.service_id && (p.state === 'pending' ||
     (p.valid_until && Date.parse(p.valid_until) > Date.now())));
   return (
-    <Page>
+    <Page embedded>
       <Heading title="Pagos y tarifas" label="SinVararse" icon="shield" />
       <View style={glass.card}>
         <Text style={glass.kicker}>Calculadora de cambio</Text>

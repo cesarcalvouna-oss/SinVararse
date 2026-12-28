@@ -1,8 +1,9 @@
+import { Alert } from '../lib/alerts';
 import type { RealtimeChannel } from '@supabase/supabase-js';
 import * as Location from 'expo-location';
 import { useFocusEffect, useRouter } from 'expo-router';
-import { useCallback, useRef, useState, type ReactNode } from 'react';
-import { ActivityIndicator, Alert, AppState, RefreshControl, StyleSheet, Switch, Text, View } from 'react-native';
+import { useCallback, useRef, useState } from 'react';
+import { ActivityIndicator, AppState, Platform, RefreshControl, StyleSheet, Switch, Text, View } from 'react-native';
 import { glass, Heading, Page } from './Surface';
 import { createRefreshQueue } from '../lib/refreshQueue';
 import { realtimeFallback } from '../lib/realtimeFallback';
@@ -10,7 +11,6 @@ import { supabase } from '../lib/supabase';
 import { color } from '../lib/theme';
 import { serviceLabels, statusLabels, vehicleLabels, type ServiceRequest } from '../lib/types';
 import { ActionButton } from './ActionButton';
-import { LastClientService } from './LastClientService';
 import { ProviderInvitation } from './ProviderInvitation';
 
 type ProviderProfile = {
@@ -36,7 +36,11 @@ function distanceOrder(request: RequestCard, latitude: number, longitude: number
     * Math.sin((request.pickup_lng - longitude) * toRadians / 2) ** 2;
 }
 
-export function ProviderHome({ userId, signOutControls }: { userId: string; signOutControls: ReactNode }) {
+export function ProviderHome({ userId, verified, refreshIdentity }: {
+  userId: string;
+  verified: boolean;
+  refreshIdentity: () => void;
+}) {
   const router = useRouter();
   const [profile, setProfile] = useState<ProviderProfile | null>(null);
   const [assigned, setAssigned] = useState<RequestCard[]>([]);
@@ -99,7 +103,7 @@ export function ProviderHome({ userId, signOutControls }: { userId: string; sign
       }
       setLoadError(myServices.error || openServices.error ? 'No pudimos cargar todas las solicitudes.' : null);
     } catch {
-      if (version === loadVersion.current) setLoadError('No pudimos actualizar el panel. Desliza hacia abajo para reintentar.');
+      if (version === loadVersion.current) setLoadError('No pudimos actualizar el panel. Vuelve a actualizar.');
     }
   }, [userId]);
 
@@ -144,6 +148,7 @@ export function ProviderHome({ userId, signOutControls }: { userId: string; sign
   async function refresh() {
     setRefreshing(true);
     try {
+      refreshIdentity();
       await load();
     } finally {
       setRefreshing(false);
@@ -224,7 +229,7 @@ export function ProviderHome({ userId, signOutControls }: { userId: string; sign
   }
 
   return (
-    <Page
+    <Page embedded
       refreshControl={(
         <RefreshControl
           refreshing={refreshing}
@@ -235,9 +240,11 @@ export function ProviderHome({ userId, signOutControls }: { userId: string; sign
         />
       )}
     >
-      <Heading title="Panel de proveedor" label={profile?.city || 'SinVararse'} icon="shield" />
+      <Heading title="Panel de proveedor" label="Disponibilidad y servicios" icon="shield" />
+      {Platform.OS === 'web' && <ActionButton title={refreshing ? 'Actualizando…' : 'Actualizar panel'} disabled={refreshing} onPress={() => void refresh()} />}
+      {!verified && <Text style={glass.body}>Para recibir nuevos servicios, revisa tu identidad en Perfil.</Text>}
       {!profile && !loadError && <ActivityIndicator accessibilityLabel="Cargando perfil de proveedor" color={color.gold} />}
-      {profile?.verification_status === 'pending' && (
+      {verified && profile?.verification_status === 'pending' && (
         <View style={styles.card}>
           <Text style={styles.highlight}>Tu cuenta está en revisión</Text>
           <Text style={styles.text}>Después de la entrevista y la prueba presencial, activa tu perfil con tu invitación.</Text>
@@ -250,11 +257,11 @@ export function ProviderHome({ userId, signOutControls }: { userId: string; sign
           <Text style={styles.text}>No puedes ponerte en línea. Consulta con el equipo de SinVararse.</Text>
         </View>
       )}
-      {approved && (
+      {approved && (verified || assigned.length > 0 || online) && (
         <View style={[styles.card, styles.availability]}>
           <View style={{ flex: 1, gap: 4 }}>
             <Text style={[styles.heading, online && styles.online]}>{online ? 'En línea' : 'Desconectado'}</Text>
-            <Text style={glass.body}>{online ? 'Recibiendo solicitudes' : 'Activa tu disponibilidad'}</Text>
+            <Text style={glass.body}>{!verified ? 'Solo servicios ya asignados' : online ? 'Recibiendo solicitudes' : 'Activa tu disponibilidad'}</Text>
           </View>
           <Switch
             accessibilityLabel="Disponibilidad del proveedor"
@@ -276,10 +283,10 @@ export function ProviderHome({ userId, signOutControls }: { userId: string; sign
           <ActionButton variant="primary" title="Abrir Servicio Activo" onPress={() => openActive(request.id)} />
         </View>
       ))}
-      {online && profile && (
+      {verified && online && profile && (
         <>
           <Text style={glass.kicker}>Solicitudes abiertas · {open.length}</Text>
-          {realtimeOffline && <Text style={styles.error}>Sin conexión en tiempo real. Desliza para actualizar.</Text>}
+          {realtimeOffline && <Text style={styles.error}>Sin conexión en tiempo real. Actualiza el panel.</Text>}
           {!profile.services.length || !profile.vehicle_types.length ? (
             <Text style={styles.text}>Aún no hay servicios o vehículos configurados para tu cuenta.</Text>
           ) : !open.length && !loadError ? (
@@ -311,8 +318,6 @@ export function ProviderHome({ userId, signOutControls }: { userId: string; sign
           ))}
         </>
       )}
-      <LastClientService userId={userId} />
-      {signOutControls}
     </Page>
   );
 }
