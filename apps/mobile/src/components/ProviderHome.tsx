@@ -3,7 +3,7 @@ import type { RealtimeChannel } from '@supabase/supabase-js';
 import * as Location from 'expo-location';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
-import { ActivityIndicator, AppState, RefreshControl, StyleSheet, Switch, Text, View } from 'react-native';
+import { ActivityIndicator, AppState, Platform, RefreshControl, StyleSheet, Switch, Text, View } from 'react-native';
 import { glass, Heading, Page } from './Surface';
 import { createRefreshQueue } from '../lib/refreshQueue';
 import { realtimeFallback } from '../lib/realtimeFallback';
@@ -99,7 +99,7 @@ export function ProviderHome({ userId, verify }: { userId: string; verify?: () =
       }
       setLoadError(myServices.error || openServices.error ? 'No pudimos cargar todas las solicitudes.' : null);
     } catch {
-      if (version === loadVersion.current) setLoadError('No pudimos actualizar el panel. Desliza hacia abajo para reintentar.');
+      if (version === loadVersion.current) setLoadError('No pudimos actualizar el panel. Vuelve a actualizar.');
     }
   }, [userId]);
 
@@ -236,6 +236,7 @@ export function ProviderHome({ userId, verify }: { userId: string; verify?: () =
       )}
     >
       <Heading title="Panel de proveedor" label={profile?.city || 'SinVararse'} icon="shield" />
+      {Platform.OS === 'web' && <ActionButton title={refreshing ? 'Actualizando…' : 'Actualizar panel'} disabled={refreshing} onPress={() => void refresh()} />}
       {verify && <ActionButton title="Verificar identidad para nuevos servicios" icon="shield" onPress={verify} />}
       {!profile && !loadError && <ActivityIndicator accessibilityLabel="Cargando perfil de proveedor" color={color.gold} />}
       {!verify && profile?.verification_status === 'pending' && (
@@ -280,7 +281,7 @@ export function ProviderHome({ userId, verify }: { userId: string; verify?: () =
       {!verify && online && profile && (
         <>
           <Text style={glass.kicker}>Solicitudes abiertas · {open.length}</Text>
-          {realtimeOffline && <Text style={styles.error}>Sin conexión en tiempo real. Desliza para actualizar.</Text>}
+          {realtimeOffline && <Text style={styles.error}>Sin conexión en tiempo real. Actualiza el panel.</Text>}
           {!profile.services.length || !profile.vehicle_types.length ? (
             <Text style={styles.text}>Aún no hay servicios o vehículos configurados para tu cuenta.</Text>
           ) : !open.length && !loadError ? (
