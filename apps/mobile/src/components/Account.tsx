@@ -4,8 +4,9 @@ import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { Image, Pressable, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
 import { jpeg, pickJpeg } from '../lib/photos';
 import { supabase } from '../lib/supabase';
-import { roleLabels, serviceLabels, statusLabels, type Profile, type ServiceRequest } from '../lib/types';
+import { roleLabels, serviceLabels, statusLabels, type Profile } from '../lib/types';
 import { ActionButton } from './ActionButton';
+import { Complaint, type RecentJob } from './Complaint';
 import { Heading, Page, glass, icons } from './Surface';
 import { color } from '../lib/theme';
 
@@ -163,7 +164,7 @@ export function Verification({ identity, refresh, back }: { identity: Identity; 
 
 type ActivityData = {
   total: number; completed: number; cancelled: number;
-  recent: (Pick<ServiceRequest,'id'|'created_at'|'service_type'|'status'> & { providing: boolean })[];
+  recent: RecentJob[];
 };
 const date = (value: string) => new Date(value).toLocaleDateString('es-VE', { timeZone: 'America/Caracas' });
 
@@ -179,7 +180,13 @@ export function Activity() {
     return () => { current = false; };
   }, [revision]));
   return <Page embedded>
-    <Heading title="Mi actividad" label="Resumen de servicios" icon="route" />
+    <View style={glass.row}>
+      <View style={{ flex: 1, gap: 5 }}>
+        <Text style={glass.kicker}>Resumen de servicios</Text>
+        <Text accessibilityRole="header" style={glass.title}>Mi actividad</Text>
+      </View>
+      <Complaint jobs={activity?.recent ?? []} />
+    </View>
     {activity ? <>
       <LinearGradient colors={['#204573BB','#0B1C32CC']} style={[glass.card, styles.stats]}>
         {Object.entries({ Total: activity.total, Completados: activity.completed, Cancelados: activity.cancelled }).map(([label, value], index) =>

@@ -5,6 +5,7 @@ import { Page, Heading, glass } from '../../../src/components/Surface';
 import { Prices, useTariff } from '../../../src/components/Prices';
 import { ActionButton } from '../../../src/components/ActionButton';
 import { useSession } from '../../../src/lib/auth';
+import { useAssistance } from '../../../src/lib/assistance';
 import { readCoordinates } from '../../../src/lib/externalLinks';
 import { supabase } from '../../../src/lib/supabase';
 import { color } from '../../../src/lib/theme';
@@ -35,6 +36,7 @@ async function uploadPhoto(photo: Photo, userId: string) {
 }
 
 export default function RequestScreen() {
+  const { started } = useAssistance();
   const { tariff } = useTariff();
   const router = useRouter();
   const { lat, lng, service: initialService, vehicle: previousVehicle } =
@@ -141,6 +143,7 @@ export default function RequestScreen() {
           : 'No pudimos confirmar el envío. Vuelve al mapa para comprobar si ya está activa.');
         return;
       }
+      started(data.id);
       router.replace({ pathname: '/(app)/client/tracking/[id]', params: { id: data.id } });
     } catch {
       setMessage('No pudimos enviar la solicitud. Revisa tu conexión e inténtalo de nuevo.');

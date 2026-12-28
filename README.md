@@ -6,7 +6,7 @@ Las migraciones se ejecutan al configurar el proyecto, **no cada vez que inicias
 Si ya las ejecutaste o viste `already exists` (42710 o 42723), abre una consulta nueva y ejecuta
 [`supabase/verificar.sql`](supabase/verificar.sql). Solo comprueba la configuración, sin modificar datos.
 Las ocho comprobaciones cubren el esquema inicial hasta el panel exclusivo. Aplica también las
-migraciones 08–15 del paso 1 antes de usar esta versión. Si aparece **REVISAR**, usa las versiones actuales
+migraciones 08–16 del paso 1 antes de usar esta versión. Si aparece **REVISAR**, usa las versiones actuales
 del paso 1 en orden y vuelve a comprobar. Puedes repetirlas sobre la instalación de SinVararse:
 conservan las filas y vuelven a aplicar las funciones, permisos y políticas de la app.
 Si personalizaste esos permisos o políticas, compara los cambios antes de ejecutar.
@@ -16,6 +16,7 @@ Si **Seguimiento en tiempo real** sigue en **REVISAR**, comprueba que la publica
 1. Abre tu proyecto de desarrollo en Supabase. En **SQL Editor → New query**, ejecuta en orden [la migración inicial](supabase/migrations/20260101000000_init_schema.sql), [cliente](supabase/migrations/20260102000000_client_flow.sql), [proveedor](supabase/migrations/20260103000000_provider_flow.sql), [invitaciones](supabase/migrations/20260104000000_provider_invitations.sql), [solicitudes y afiliación](supabase/migrations/20260106000000_request_affiliation.sql) y [panel exclusivo](supabase/migrations/20260107000000_exclusive_invitation_panel.sql). Ejecuta cada archivo en una consulta separada y omite las migraciones ya aplicadas. La 07 sustituye al panel piloto de la 05: incluso si instalaste la 05, aplica la 07 y designa al titular del panel siguiendo las instrucciones de abajo.
    Después aplica [límites de solicitudes](supabase/migrations/20260108000000_request_limits.sql), [tarifas y pagos](supabase/migrations/20260109000000_pricing.sql), [asistencia vial](supabase/migrations/20260110000000_roadside_assistance.sql), [servicios pendientes de pago](supabase/migrations/20260111000000_reportable_jobs.sql) y [pagos anteriores a la afiliación](supabase/migrations/20260112000000_prior_client_payments.sql). Antes de la 08 resuelve cualquier caso de más de un auxilio activo por cuenta. No se cancelan solicitudes automáticamente.
    Termina con [perfil y actividad](supabase/migrations/20260113000000_account.sql), [identidad](supabase/migrations/20260114000000_identity.sql) y [permisos](supabase/migrations/20260115000000_identity_access.sql). Activa las dos últimas juntas con el panel y la app 0.3.0: incluso las cuentas existentes requieren verificación para nuevos auxilios. Los servicios aceptados pueden continuar; los abiertos no se asignan hasta verificar al cliente.
+   Para 0.5.0 aplica también [buzón de reclamos](supabase/migrations/20260116000000_complaints.sql) y actualiza el panel y los clientes.
 2. Si quieres datos de ejemplo, abre otra consulta, pega [`supabase/seed.sql`](supabase/seed.sql) y pulsa **Run**. Puedes ejecutarla de nuevo sin duplicar los datos. No uses este paso en producción.
 3. En **Table Editor → public** verás las cinco tablas. Los datos de prueba no incluyen cuentas con contraseña: regístrate desde la app para probar el acceso.
 4. Copia la **Project URL** y la clave pública **publishable** desde **Connect** o los ajustes del proyecto. No uses `service_role` ni una clave secreta. Activa la confirmación de correo en Auth.
@@ -27,6 +28,14 @@ Publica en dos sitios HTTPS separados, sin compartir almacenamiento ni credencia
 **Identidad** en el panel muestra hasta 100 solicitudes, en orden de llegada. Solo el operador puede abrir una a la vez. Compara el nombre y ambas imágenes; si no puedes confirmar, solicita otro envío. Es una revisión visual, no valida el documento contra registros oficiales ni detecta suplantación automáticamente. La cuenta operadora no se verifica a sí misma ni pide auxilio. Para prestar servicios también se necesita la invitación presencial.
 
 El avatar privado es independiente de la selfie. La revisión guarda JPEG reducidos en una tabla privada sin acceso directo desde la aplicación. Las imágenes se eliminan de la fila al decidir o retirar el envío. Caducan a los siete días: en Supabase comprueba la ejecución de `sinvararse-expire-identity` en Cron cada 15 minutos. En PostgreSQL sin pg_cron programa la misma limpieza externamente antes de aceptar documentos. Los respaldos pueden conservar copias. Define una política de privacidad, responsable de atención y plazos de respaldo antes de distribuir la aplicación. No registres cuerpos de solicitudes ni respuestas de identidad. Prueba con datos sintéticos en desarrollo (`supabase/tests/identity.sql`).
+
+## Reclamos y avisos de auxilio
+
+En **Actividad → Reclamo** una cuenta con correo confirmado puede enviar un mensaje general o elegir uno de sus últimos 20 servicios como cliente o proveedor. No se requiere identidad aprobada para reclamar. Máximo cinco mensajes por hora y cuenta, de 10 a 1200 caracteres. El operador consulta los mensajes y referencias en **Buzón → Nuevos / Leídos**. El contador se actualiza cada 30 segundos con el panel visible. Leer un reclamo no lo elimina ni responde al remitente. El texto se conserva hasta eliminar la cuenta; no envíes documentos ni credenciales.
+
+El APK incluye un módulo local de Expo para mostrar un aviso silencioso al pasar a segundo plano con una solicitud de cliente abierta, aceptada, en camino o en sitio. Android 13+ pide permiso. Al tocarlo se abre Seguimiento, que comprueba la sesión y la cuenta propietaria. Si no hay permiso, usa **Inicio → Volver al seguimiento**. Para probar el módulo necesitas compilar el APK, no Expo Go.
+
+En la web independiente con HTTPS y navegador compatible, pulsa **Avisarme al salir de la pestaña** en Seguimiento. Conserva la pestaña abierta. Publica `reminder.js` en la raíz; solo maneja avisos locales, no intercepta peticiones ni guarda respuestas. No hay notificaciones push: si el sistema suspende la app o se pierde la conexión, un aviso puede reflejar el último estado conocido hasta volver a conectarse.
 
 ## Probar en Android con Expo Go
 

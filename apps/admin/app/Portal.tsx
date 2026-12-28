@@ -5,7 +5,8 @@ import { ArrowRight, Eye, EyeOff, LockKeyhole, LogOut, ShieldCheck } from 'lucid
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { Invitations } from './Invitations';
 import { Identity } from './Identity';
-import { BadgeCheck, Users, Wallet, Calculator } from 'lucide-react';
+import { BadgeCheck, Users, Wallet, Calculator, Mail } from 'lucide-react';
+import { Inbox, useUnread } from './Inbox';
 import { Collections, Rates } from './Finance';
 
 export function Portal({ url, publishableKey, logo }: { url: string; publishableKey: string; logo: ReactNode }) {
@@ -18,6 +19,7 @@ export function Portal({ url, publishableKey, logo }: { url: string; publishable
     auth: { persistSession: false, detectSessionInUrl: false },
   }));
   const [admin, setAdmin] = useState('');
+  const inbox = useUnread(client, admin);
   const [tab, setTab] = useState('Identidad');
   const [busy, setBusy] = useState(false);
   const [visible, setVisible] = useState(false);
@@ -80,14 +82,17 @@ export function Portal({ url, publishableKey, logo }: { url: string; publishable
       </header>
       {admin ? <>
         <nav aria-label="Panel de administrador">
-          {Object.entries({ Identidad: BadgeCheck, Proveedores: Users, 'Tasas y precios': Calculator, Cobros: Wallet }).map(([label, Icon]) =>
+          {Object.entries({ Identidad: BadgeCheck, Proveedores: Users, 'Tasas y precios': Calculator, Cobros: Wallet, Buzón: Mail }).map(([label, Icon]) =>
             <button key={label} aria-pressed={tab === label} className={tab === label ? '' : 'quiet'}
-              onClick={() => setTab(label)}><Icon />{label}</button>)}
+              onClick={() => setTab(label)}><Icon />{label}
+              {label === 'Buzón' && !!inbox.count && <span className="unread" aria-live="polite">{inbox.count}</span>}
+            </button>)}
         </nav>
         {tab === 'Identidad' && <Identity client={client} />}
         <div hidden={tab !== 'Proveedores'}><Invitations client={client} adminEmail={admin} /></div>
         {tab === 'Tasas y precios' && <Rates client={client} />}
         {tab === 'Cobros' && <Collections client={client} />}
+        {tab === 'Buzón' && <Inbox client={client} {...inbox} />}
       </> : (
         <main className="login">
           <section>

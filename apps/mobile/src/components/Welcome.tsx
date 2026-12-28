@@ -1,4 +1,7 @@
 import { LinearGradient } from 'expo-linear-gradient';
+import { useRouter } from 'expo-router';
+import { useAssistance } from '../lib/assistance';
+import { ActionButton } from './ActionButton';
 import { Image, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { color } from '../lib/theme';
 import { serviceLabels, type ServiceType } from '../lib/types';
@@ -16,6 +19,8 @@ type Props = {
 };
 
 export function Welcome({ name, service, onSelect, onStart }: Props) {
+  const { id } = useAssistance();
+  const router = useRouter();
   const { width, height } = useWindowDimensions();
   const compact = width < 360 || height < 730;
   const firstName = name?.trim().split(/\s+/, 1)[0];
@@ -46,7 +51,11 @@ export function Welcome({ name, service, onSelect, onStart }: Props) {
             </View>
           </LinearGradient>
 
-          <View style={[styles.section, compact && styles.smallSection]}>
+          {id ? <View style={styles.section}>
+            <Text style={styles.heading}>Tienes un auxilio en curso</Text>
+            <ActionButton title="Volver al seguimiento" icon="pin" variant="primary"
+              onPress={() => router.push({ pathname: '/(app)/client/tracking/[id]', params: { id } })} />
+          </View> : <View style={[styles.section, compact && styles.smallSection]}>
             <Text accessibilityRole="header" style={styles.heading}>¿Qué necesitas hoy?</Text>
             <View style={styles.row}>
               {services.map(({ id, icon }) => {
@@ -79,7 +88,7 @@ export function Welcome({ name, service, onSelect, onStart }: Props) {
                 );
               })}
             </View>
-          </View>
+          </View>}
 
           <LinearGradient start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} colors={['#1A396FA8', '#0C111E90']} style={[styles.tip, compact && styles.smallTip]}>
             <View style={styles.badge}>
@@ -91,7 +100,7 @@ export function Welcome({ name, service, onSelect, onStart }: Props) {
             </View>
           </LinearGradient>
         </ScrollView>
-        <View style={[styles.bottom, compact && styles.smallBottom]}>
+        {!id && <View style={[styles.bottom, compact && styles.smallBottom]}>
           <Pressable
             accessibilityRole="button"
             accessibilityHint="Abre el mapa para indicar dónde necesitas auxilio"
@@ -107,7 +116,7 @@ export function Welcome({ name, service, onSelect, onStart }: Props) {
               <Image source={require('../../assets/arrow.png')} style={styles.arrow} />
             </LinearGradient>
           </Pressable>
-        </View>
+        </View>}
       </View>
   );
 }
